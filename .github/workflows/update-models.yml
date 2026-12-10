@@ -24,6 +24,8 @@ jobs:
           python-version: "3.12"
 
       - name: Refresh scores, add new models, drop missing repos
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}   # optional: add it in repo secrets for a higher Hugging Face rate limit
         run: python scripts/update_models.py --commit-message "$RUNNER_TEMP/commit-message.txt"
 
       - name: Commit if changed
