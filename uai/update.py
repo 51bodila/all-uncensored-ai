@@ -204,7 +204,7 @@ def switch(best, hw, assume_yes, old_ref=None):
         return False
     if not ollama.pull(ref, size, assume_yes):
         return False
-    num_ctx = fit.num_ctx_for(hw.get("budget_gb") or 0, size or 0)
+    num_ctx = fit.num_ctx_for(hw.get("budget_gb") or 0, size or 0, m if hasattr(m, "quants") else None, quant)
     if not modelfile.create_my_ai(ref, num_ctx):
         return False
 

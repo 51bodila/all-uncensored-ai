@@ -14,8 +14,8 @@ class ProfileTests(unittest.TestCase):
     EXPECTED = {
         "laptop-8gb": ("cpu", 4.8),
         "laptop-16gb": ("cpu", 9.6),
-        "rtx3060": ("gpu", 12.0),
-        "rtx4090": ("gpu", 24.0),
+        "rtx3060": ("gpu", 11.0),   # 12 GB minus the 1 GB Windows desktop floor
+        "rtx4090": ("gpu", 23.0),
         "mac-16gb": ("unified", 12.0),
         "mac-32gb": ("unified", 24.0),
         "mac-64gb": ("unified", 48.0),
@@ -201,6 +201,32 @@ class LinuxModelsDirTests(unittest.TestCase):
         with mock.patch.object(detect.Path, "exists", exists):
             self.assertEqual(detect.models_dir(), service)
             self.assertIsNotNone(detect.free_disk_gb(service))
+
+
+class DesktopReserveTests(unittest.TestCase):
+    def test_measured_use_minus_ollama(self):
+        gpus = [{"vendor": "nvidia", "vram_gb": 12.0, "vram_used_gb": 8.3}]
+        # 8.3 GB in use, 6.6 GB of it is a model Ollama loaded: 1.7 GB is the desktop and apps.
+        self.assertEqual(detect.desktop_reserve("windows", gpus, 6.6), 1.7)
+
+    def test_floor_when_little_is_used(self):
+        gpus = [{"vendor": "nvidia", "vram_gb": 12.0, "vram_used_gb": 0.3}]
+        self.assertEqual(detect.desktop_reserve("windows", gpus), 1.0)
+        self.assertEqual(detect.desktop_reserve("linux", gpus), 0.5)
+        self.assertEqual(detect.desktop_reserve("linux", [{"vendor": "nvidia", "vram_gb": 24.0}]), 0.5)
+
+    def test_budget_subtracts_reserve(self):
+        hw = detect.finish({"os": "windows", "ram_gb": 16.0, "apple_silicon": False, "ollama_vram_gb": 0.0,
+                            "gpus": [{"vendor": "nvidia", "name": "RTX 3060", "vram_gb": 12.0, "vram_used_gb": 1.43}]})
+        self.assertEqual(hw["vram_gb"], 12.0)
+        self.assertEqual(hw["vram_reserved_gb"], 1.4)
+        self.assertEqual(hw["budget_gb"], 10.6)
+        self.assertNotIn("ollama_vram_gb", hw)
+
+    def test_parse_nvidia_smi_with_used(self):
+        self.assertEqual(detect.parse_nvidia_smi("NVIDIA GeForce RTX 3060, 12288, 1464\n"),
+                         [{"vendor": "nvidia", "name": "NVIDIA GeForce RTX 3060", "vram_gb": 12.0, "vram_used_gb": 1.43}])
+        self.assertEqual(detect.parse_nvidia_smi("RTX 4090, 24564\n")[0]["vram_gb"], 24.0)
 
 
 if __name__ == "__main__":

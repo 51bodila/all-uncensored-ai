@@ -49,7 +49,7 @@ class SubprocessCLITests(unittest.TestCase):
         code, data, err = self.json_of("list", "--profile", "rtx3060", "--json")
         self.assertEqual(code, 0)
         self.assertTrue(data["ok"])
-        self.assertEqual(data["hardware"]["budget_gb"], 12.0)
+        self.assertEqual(data["hardware"]["budget_gb"], 11.0)  # minus the Windows desktop reserve
         self.assertTrue(data["sample_data"])
         self.assertIn("sample data", err)
         self.assertTrue(data["models"])

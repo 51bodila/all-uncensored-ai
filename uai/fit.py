@@ -2,8 +2,12 @@
 
 Rules (see SPEC.md):
   * quant ladder Q4_K_M, Q3_K_M, IQ3_M, Q2_K: take the first that fits
-  * fits: size + 1.5 GB <= budget AND free disk >= size + 5 GB
-  * slow (gpu mode only): size + 1.5 <= VRAM + 50% of RAM, so part of it runs on the CPU
+  * fits: size + 1 GB (compute buffers, vision part) + chat memory for 8K tokens <= budget
+    AND free disk >= size + 5 GB. Chat memory (KV cache) comes from the model's real GGUF
+    metadata (uai/kv.py). Until we have read it (offline, or a model outside the top few):
+    size + 1.5 GB, and num_ctx from the memory left (budget - size - 1.5).
+  * slow (gpu mode only): the same need <= VRAM + 50% of RAM, so part of it runs on the CPU
+  * num_ctx: the largest of 64K, 32K, 16K, 8K whose chat memory still fits
   * composite = 0.5 * percentile(ugi) + 0.5 * percentile(natint) within the device list
   * pick skips the bottom 25% NatInt unless nothing else fits; near tie (0.02): vision wins;
     unscored last; pick + 2 backups + reasons
@@ -14,11 +18,16 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from uai import kv
 from uai import models as models_mod
 from uai.models import Model
 
 LADDER = ("Q4_K_M", "Q3_K_M", "IQ3_M", "Q2_K")
-OVERHEAD_GB = 1.5
+OVERHEAD_GB = 1.5          # without a model to size the chat memory for
+BASE_OVERHEAD_GB = 1.0     # with one: compute buffers and the vision part, chat memory on top
+MIN_CTX = 8192
+CTX_STEPS = (65536, 32768, 16384, 8192)
+PREFETCH = 6               # models whose real chat memory pick() reads from Hugging Face
 DISK_SPARE_GB = 5.0
 SLOW_RAM_SHARE = 0.5
 NEAR_TIE = 0.02
@@ -50,17 +59,25 @@ def disk_ok(size_gb, hw):
     return float(free) + _EPS >= size_gb + DISK_SPARE_GB
 
 
-def label_for(size_gb, hw):
+def need_gb(size_gb, model=None, quant=None, num_ctx=MIN_CTX):
+    """Memory a model needs: file + overhead (+ chat memory for num_ctx tokens when the model is known)."""
+    if model is None or not kv.is_known(model, quant):
+        return size_gb + OVERHEAD_GB
+    return size_gb + BASE_OVERHEAD_GB + kv.gb_for(model, quant, num_ctx)
+
+
+def label_for(size_gb, hw, model=None, quant=None):
     """'fits' | 'slow' | 'no' for one file size on this hardware."""
     if size_gb is None:
         return "no"
     if not disk_ok(size_gb, hw):
         return "no"
-    if size_gb + OVERHEAD_GB <= float(hw.get("budget_gb") or 0) + _EPS:
+    need = need_gb(size_gb, model, quant)
+    if need <= float(hw.get("budget_gb") or 0) + _EPS:
         return "fits"
     if hw.get("mode") == "gpu":
         limit = _vram(hw) + SLOW_RAM_SHARE * float(hw.get("ram_gb") or 0)
-        if size_gb + OVERHEAD_GB <= limit + _EPS:
+        if need <= limit + _EPS:
             return "slow"
     return "no"
 
@@ -78,10 +95,10 @@ def best_quant(model, hw):
     """(quant, size_gb, label). First ladder quant that fits; else the first that runs slowly; else (None, None, 'no')."""
     cands = _candidates(model)
     for quant, size in cands:
-        if label_for(size, hw) == "fits":
+        if label_for(size, hw, model, quant) == "fits":
             return quant, size, "fits"
     for quant, size in cands:
-        if label_for(size, hw) == "slow":
+        if label_for(size, hw, model, quant) == "slow":
             return quant, size, "slow"
     return None, None, "no"
 
@@ -98,13 +115,20 @@ def why_not(model, hw):
         return "file size unknown"
     if not disk_ok(small, hw):
         return "needs %s GB of free disk, you have %s GB" % (_n(small + DISK_SPARE_GB), _n(hw.get("free_disk_gb")))
-    return "needs about %s GB of memory, your budget is %s GB" % (_n(small + OVERHEAD_GB), _n(hw.get("budget_gb")))
+    q = next((k for k, v in (model.quants or {}).items() if v == small), None)
+    return "needs about %s GB of memory, your budget is %s GB" % (_n(need_gb(small, model, q)), _n(hw.get("budget_gb")))
 
 
-def num_ctx_for(budget_gb, size_gb):
-    """Context length from memory left after the weights (left = budget - size - 1.5)."""
+def num_ctx_for(budget_gb, size_gb, model=None, quant=None):
+    """Context length. With a model: the largest step whose chat memory fits the budget.
+    Without one: from memory left after the weights (left = budget - size - 1.5)."""
     if budget_gb is None or size_gb is None:
         return 8192
+    if model is not None and kv.is_known(model, quant):
+        for ctx in CTX_STEPS:
+            if need_gb(size_gb, model, quant, ctx) <= float(budget_gb) + _EPS:
+                return ctx
+        return MIN_CTX
     left = float(budget_gb) - float(size_gb) - OVERHEAD_GB
     if left < 1 - _EPS:
         return 8192
@@ -185,8 +209,41 @@ def _beats(pct):
     return int(round((pct or 0) * 100))
 
 
-def pick(models, hw):
-    """{'pick': entry|None, 'backups': [entry, entry], 'reasons': [str], 'skipped': [model ids]}."""
+def prefetch_kv(models, hw, limit=PREFETCH):
+    """Read the real chat memory of the strongest models whose file fits, from their GGUF headers
+    on Hugging Face (in parallel, cached in ~/.uncensored-ai/kv.json)."""
+    budget = float(hw.get("budget_gb") or 0)
+    todo = []
+    for e in rank(models, hw, "computer"):
+        m = e["model"]
+        if not m.hf_repo or e["composite"] is None:
+            continue
+        quant = next((q for q, s in _candidates(m) if s + BASE_OVERHEAD_GB <= budget + _EPS and disk_ok(s, hw)), None)
+        if quant is None:
+            continue
+        todo.append((e["composite"], m, quant))
+    todo.sort(key=lambda t: -t[0])
+    todo = [(m, q) for _, m, q in todo if not kv.is_known(m, q)][:limit]
+    if not todo:
+        return 0
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=len(todo)) as ex:
+        found = list(ex.map(lambda mq: kv.lookup(*mq), todo))
+    return sum(1 for f in found if f)
+
+
+def pick(models, hw, online=False):
+    """{'pick': entry|None, 'backups': [entry, entry], 'reasons': [str], 'skipped': [model ids]}.
+
+    online=True first reads the real chat memory of the top models from Hugging Face (prefetch_kv),
+    so the pick and its context fit fully in memory."""
+    if online:
+        # Read the real chat memory of the strongest candidates. A real value can drop a model,
+        # so repeat until the top 3 that fit are all checked (or nothing more can be read).
+        for _ in range(8):
+            top = [e for e in rank(models, hw, "computer") if e["label"] == "fits"][:3]
+            if all(kv.is_known(e["model"], e["quant"]) for e in top) or not prefetch_kv(models, hw):
+                break
     entries = rank(models, hw, "computer")
     pool = [e for e in entries if e["label"] == "fits"]
     slow_only = False
@@ -198,7 +255,7 @@ def pick(models, hw):
         sizes = [smallest(e["model"]) for e in entries if smallest(e["model"])]
         if sizes:
             reasons.append("The smallest model needs about %s GB of memory, your budget is %s GB."
-                           % (_n(min(sizes) + OVERHEAD_GB), _n(hw.get("budget_gb"))))
+                           % (_n(min(sizes) + BASE_OVERHEAD_GB), _n(hw.get("budget_gb"))))
         return {"pick": None, "backups": [], "reasons": reasons, "skipped": []}
 
     scored = [e for e in pool if e["composite"] is not None]
@@ -231,10 +288,10 @@ def _pick_reasons(top, hw, scored, skipped, slow_only):
             r.append("Scores: " + ", ".join(parts) + ".")
     else:
         r.append("No leaderboard scores yet for the models that fit, so this is a best guess by size.")
-    left = float(hw.get("budget_gb") or 0) - (top["size_gb"] or 0) - OVERHEAD_GB
-    r.append("%s is %s GB, which leaves about %s GB for chat memory (%d tokens of context)."
-             % (top["quant"], _n(top["size_gb"]), _n(max(0.0, left)),
-                num_ctx_for(hw.get("budget_gb"), top["size_gb"])))
+    ctx = num_ctx_for(hw.get("budget_gb"), top["size_gb"], m, top["quant"])
+    r.append("%s is %s GB; with chat memory for %d tokens of context it needs about %s GB of your %s GB."
+             % (top["quant"], _n(top["size_gb"]), ctx, _n(need_gb(top["size_gb"], m, top["quant"], ctx)),
+                _n(hw.get("budget_gb"))))
     if top["quant"] != LADDER[0]:
         r.append("Uses the smaller %s file so it fits; answers are a bit less sharp than %s." % (top["quant"], LADDER[0]))
     if skipped:
@@ -384,7 +441,7 @@ def fit_query(query, models, hw, online=True):
 
     if req_quant:
         rsize = (model.quants or {}).get(req_quant)
-        rlabel = label_for(rsize, hw) if rsize else "unknown"
+        rlabel = label_for(rsize, hw, model, req_quant) if rsize else "unknown"
         res["requested_label"] = rlabel
         if rlabel == "fits" or (rlabel == "slow" and label != "fits"):
             quant, size, label = req_quant, rsize, rlabel
@@ -402,7 +459,7 @@ def fit_query(query, models, hw, online=True):
     res["label"] = label
     if quant:
         res.update(quant=quant, size_gb=size, ref=model.ref(quant) or None,
-                   num_ctx=num_ctx_for(hw.get("budget_gb"), size))
+                   num_ctx=num_ctx_for(hw.get("budget_gb"), size, model, quant))
     res["verdict"] = _verdict(model, quant, size, label, hw)
     if label != "fits":
         res["alternative"] = closest_fit(model, models, hw)
@@ -430,7 +487,7 @@ def entry_dict(entry, hw=None):
         "install_cmd": "uai install %s --yes" % (m.id if " " not in m.id else '"%s"' % m.id),
     })
     if hw is not None:
-        d["num_ctx"] = num_ctx_for(hw.get("budget_gb"), size) if size else None
+        d["num_ctx"] = num_ctx_for(hw.get("budget_gb"), size, m, entry.get("quant")) if size else None
         if entry.get("label") == "no":
             d["why_not"] = why_not(m, hw)
     return d

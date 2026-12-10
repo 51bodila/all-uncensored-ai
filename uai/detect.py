@@ -22,6 +22,10 @@ from pathlib import Path
 TIMEOUT = 10
 MIN_GPU_GB = 4.0
 UNIFIED_SHARE = 0.75
+# VRAM the desktop keeps for itself on a graphics card that also drives the screen. We use what
+# nvidia-smi says other programs use right now (not counting Ollama's own models), but never less
+# than this. On Windows the desktop and open apps easily take 1 to 2 GB.
+DESKTOP_RESERVE_GB = {"windows": 1.0, "linux": 0.5}
 CPU_SHARE = 0.60
 GIB = 1024 ** 3
 
@@ -222,17 +226,28 @@ def free_disk_gb(path=None):
 # ---------------------------------------------------------------- GPUs
 
 def parse_nvidia_smi(text):
-    """Lines 'name, MiB' from nvidia-smi csv,noheader,nounits -> GPU dicts."""
+    """Lines 'name, total MiB[, used MiB]' from nvidia-smi csv,noheader,nounits -> GPU dicts."""
     gpus = []
     for line in (text or "").splitlines():
         if "," not in line:
             continue
-        name, mem = line.rsplit(",", 1)
+        parts = [p.strip() for p in line.split(",")]
+        used = None
+        if len(parts) >= 3:
+            try:
+                used = round(float(parts[-1]) / 1024.0, 2)
+                parts = parts[:-1]
+            except ValueError:
+                parts = parts[:-1]
+        name, mem = ",".join(parts[:-1]), parts[-1]
         try:
-            vram = round(float(mem.strip()) / 1024.0, 1)
+            vram = round(float(mem) / 1024.0, 1)
         except ValueError:
             continue  # "[N/A]" on some unified memory systems
-        gpus.append({"vendor": "nvidia", "name": name.strip(), "vram_gb": vram})
+        g = {"vendor": "nvidia", "name": name.strip(), "vram_gb": vram}
+        if used is not None:
+            g["vram_used_gb"] = used
+        gpus.append(g)
     return gpus
 
 
@@ -243,7 +258,7 @@ def _nvidia():
         exe = str(guess) if guess.exists() else None
     if not exe:
         return []
-    out = _run([exe, "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"])
+    out = _run([exe, "--query-gpu=name,memory.total,memory.used", "--format=csv,noheader,nounits"])
     return parse_nvidia_smi(out)
 
 
@@ -397,7 +412,11 @@ def finish(info):
             vram = round(sum(g["vram_gb"] for g in same), 1)
             hw["mode"] = "gpu"
             hw["vram_gb"] = vram
-            hw["budget_gb"] = vram
+            reserve = desktop_reserve(hw.get("os"), same, hw.pop("ollama_vram_gb", 0.0))
+            hw["vram_reserved_gb"] = reserve
+            hw["budget_gb"] = round(max(0.0, vram - reserve), 1)
+            if reserve:
+                notes.append("%s GB of the GPU is kept free for the screen and open programs." % _num(reserve))
             if len(same) > 1:
                 notes.append("%d GPUs: their VRAM is added up to %s GB (Ollama splits the model across them)."
                              % (len(same), _num(vram)))
@@ -417,6 +436,30 @@ def finish(info):
 
 def _num(x):
     return ("%.1f" % x).rstrip("0").rstrip(".")
+
+
+def desktop_reserve(osname, gpus, ollama_gb=0.0):
+    """GB of VRAM other programs hold (measured, minus Ollama's own models), at least the OS floor."""
+    floor = DESKTOP_RESERVE_GB.get(osname or "", 0.0)
+    used = [g.get("vram_used_gb") for g in gpus if g.get("vram_used_gb") is not None]
+    measured = max(0.0, sum(used) - float(ollama_gb or 0)) if used else 0.0
+    return round(max(floor, measured), 1)
+
+
+def _ollama_vram_gb(timeout=1.5):
+    """VRAM held by models Ollama has loaded now (they are ours to unload, not the desktop's)."""
+    import json
+    import urllib.request
+    host = os.environ.get("OLLAMA_HOST", "127.0.0.1:11434")
+    if not host.startswith("http"):
+        host = "http://" + host
+    host = host.replace("0.0.0.0", "127.0.0.1")
+    try:
+        with urllib.request.urlopen(host.rstrip("/") + "/api/ps", timeout=timeout) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        return sum((m.get("size_vram") or 0) for m in data.get("models") or []) / 1e9
+    except Exception:
+        return 0.0
 
 
 def detect(profile=None):
@@ -450,6 +493,8 @@ def detect(profile=None):
         info["gpus"] = _gpus(osname, apple, cpu)
     except Exception:
         info["gpus"] = []
+    if any(g.get("vram_used_gb") for g in info["gpus"]):
+        info["ollama_vram_gb"] = _ollama_vram_gb()
     hw = finish(info)
     if apple and hw["gpus"]:
         hw["gpus"][0]["vram_gb"] = hw["ram_gb"]

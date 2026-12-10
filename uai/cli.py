@@ -292,7 +292,7 @@ def _show_pick(r, hw):
 
 
 def cmd_pick(args, hw, models, source):
-    r = fit.pick(models, hw)
+    r = fit.pick(models, hw, online=not getattr(args, 'profile', None))
     if args.json:
         ui.print_json({"ok": r["pick"] is not None, "hardware": hw, "source": source,
                        "sample_data": models_mod.is_sample(source),
@@ -433,7 +433,7 @@ def _install(choice, hw, models, args, depth=0):
     if ollama is None or modelfile is None:
         return _fail(args, "Install needs uai/ollama.py and uai/modelfile.py, which are missing in this copy."), None
     m, ref, size = choice["model"], choice["ref"], choice["size_gb"]
-    num_ctx = fit.num_ctx_for(hw.get("budget_gb"), size)
+    num_ctx = fit.num_ctx_for(hw.get("budget_gb"), size, m, choice.get("quant"))
     # In --json mode everything the steps print (also child processes) goes to stderr.
     with ui.stdout_to_stderr(args.json):
         tps, failure = _pipeline(ollama, modelfile, ref, size, num_ctx, args)
@@ -492,7 +492,7 @@ def _final_card(hw, choice, num_ctx, tps):
 # ====================================================================== interactive flow
 
 def _pick_for_me(args, hw, models):
-    r = fit.pick(models, hw)
+    r = fit.pick(models, hw, online=not getattr(args, 'profile', None))
     if r["pick"] is None:
         for x in r["reasons"]:
             ui.warn(x)

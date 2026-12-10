@@ -111,19 +111,19 @@ Global flags: `--json` prints machine-readable output with no colors or question
 
 ## What your computer can run
 
-Budget is the memory a model may use: all of the VRAM on a graphics card, 75% of RAM on an Apple Silicon Mac and 60% of RAM on a computer without a GPU. A model fits when its file plus 1.5 GB fits in the budget and the disk has its size plus 5 GB free. uai tries the Q4_K_M quant first, then Q3_K_M, IQ3_M and Q2_K.
+Budget is the memory a model may use: the VRAM of a graphics card minus what the screen and open programs already use (measured with nvidia-smi, at least 1 GB on Windows and 0.5 GB on Linux), 75% of RAM on an Apple Silicon Mac and 60% of RAM on a computer without a GPU. A model fits when its file, 1 GB for compute buffers and its chat memory for 8K tokens of context fit in the budget, and the disk has its size plus 5 GB free. Chat memory depends on the architecture, so uai reads it from the model's GGUF header on Hugging Face (models built on the same base share it). uai tries the Q4_K_M quant first, then Q3_K_M, IQ3_M and Q2_K, and it gives the model the largest context (64K, 32K, 16K or 8K) that still fits.
 
 <!-- FIT-TABLE:START -->
-<!-- Generated from the live model list with: uai pick --profile <name> --json -->
-| Computer | Budget | Best pick | Quant | Download | Scores (UGI / NatInt) |
-|---|---|---|---|---|---|
-| Laptop 8 GB (no GPU) | 4.8 GB | [Qwen3.5-4B-ARA-heresy-v2](https://huggingface.co/mradermacher/Qwen3.5-4B-ARA-heresy-v2-GGUF) | Q4_K_M | 2.7 GB | 40.5 / 22.58 |
-| Laptop 16 GB (no GPU) | 9.6 GB | [Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA](https://huggingface.co/mradermacher/Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA-GGUF) | Q3_K_M | 7.1 GB | 41.3 / 24.55 |
-| RTX 3060 12 GB | 12 GB | [Qwen3.5-27B-heretic](https://huggingface.co/mradermacher/Qwen3.5-27B-heretic-GGUF) | Q2_K | 10.1 GB | 54.24 / 33.84 |
-| RTX 4090 24 GB | 24 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 65.69 / 36.53 |
-| Mac 16 GB | 12 GB | [Qwen3.5-27B-heretic](https://huggingface.co/mradermacher/Qwen3.5-27B-heretic-GGUF) | Q2_K | 10.1 GB | 54.24 / 33.84 |
-| Mac 32 GB | 24 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 65.69 / 36.53 |
-| Mac 64 GB | 48 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 65.69 / 36.53 |
+<!-- Generated from the live model list with uai pick (online, so chat memory is read from each model's GGUF header) on each simulated computer. -->
+| Computer | Budget | Best pick | Quant | Download | Context | Scores (UGI / NatInt) |
+|---|---|---|---|---|---|---|
+| Laptop 8 GB (no GPU) | 4.8 GB | [Qwen3.5-4B-ARA-heresy-v2](https://huggingface.co/mradermacher/Qwen3.5-4B-ARA-heresy-v2-GGUF) | Q4_K_M | 2.7 GB | 32K | 40.5 / 22.58 |
+| Laptop 16 GB (no GPU) | 9.6 GB | [Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA](https://huggingface.co/mradermacher/Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA-GGUF) | Q2_K | 5.6 GB | 8K | 41.3 / 24.55 |
+| RTX 3060 12 GB | 11 GB | [Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA](https://huggingface.co/mradermacher/Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA-GGUF) | Q3_K_M | 7.1 GB | 8K | 41.3 / 24.55 |
+| RTX 4090 24 GB | 23 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 16K | 65.69 / 36.53 |
+| Mac 16 GB | 12 GB | [gemma-4-26B-A4B-it-ultra-uncensored-heretic](https://huggingface.co/mradermacher/gemma-4-26B-A4B-it-ultra-uncensored-heretic-GGUF) | Q2_K | 10.6 GB | 8K | 52.39 / 35.71 |
+| Mac 32 GB | 24 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 32K | 65.69 / 36.53 |
+| Mac 64 GB | 48 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 64K | 65.69 / 36.53 |
 <!-- FIT-TABLE:END -->
 
 Measured on a real RTX 3060 12 GB (Windows 11, Ollama 0.40.21): Qwen3.5-9B-heretic-v2 Q4_K_M runs at 38.5 to 41 tokens/s with a 32K context and answered 20 of 20 questions in `uai test`. Speeds for the other rows are not measured yet.
