@@ -44,13 +44,17 @@ python3 uai.py
 
 This needs Python 3.9 or newer and nothing else. On Windows, run `python uai.py`.
 
+## On your phone
+
+No computer needed. [PHONE.md](PHONE.md) has the best uncensored model for every iPhone and Android by RAM, with the exact file and 4 steps in the free PocketPal AI app. It also has a prompt you can paste into the ChatGPT, Claude or Gemini app to get the right file for your phone.
+
 ## How it works
 
 1. It reads your GPU, memory and free disk space.
 2. You choose: **A)** it picks the strongest uncensored model that fits from our list of 189 ranked models, or **B)** you pick one yourself on [0xcodila.com/uncensored-ai](https://0xcodila.com/uncensored-ai/) and paste its name or its Copy command. If your pick does not fit, uai says so and offers the closest model that does.
 3. It installs Ollama and the model, tunes it, tests the speed, and you chat in the terminal (`ollama run my-ai`) or in the Ollama app (choose `my-ai`).
 
-It works offline after setup.
+It works offline after setup. On a phone, follow [PHONE.md](PHONE.md) instead.
 
 <!-- SCREENSHOT -->
 

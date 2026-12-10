@@ -139,6 +139,55 @@ class CmdTests(FeatureTest):
         self.assertIn("Android", out)
         self.assertIn("3.0 GB", out)
 
+class TableTests(FeatureTest):
+    FILES = {"test-org/mid-4b-GGUF": ["mid-4b.Q4_K_M.gguf", "mid-4b.Q6_K.gguf", "mid-4b.Q3_K_M.gguf"],
+             "test-org/tiny-1b-GGUF": ["tiny-1b.Q4_K_M.gguf", "tiny-1b.Q8_0.gguf"]}
+
+    def _rows(self, online=True):
+        fake = (lambda repo: self.FILES.get(repo)) if online else (lambda repo: None)
+        with mock.patch.object(phone, "hf_files", side_effect=fake) as hf:
+            rows = phone.table(ALL, ram_list=(1, 2, 8))
+        return rows, hf
+
+    def test_rows_per_platform_and_ram(self):
+        rows, _ = self._rows()
+        self.assertEqual([(r["platform"], r["ram_gb"]) for r in rows],
+                         [("ios", 1), ("ios", 2), ("ios", 8), ("android", 1), ("android", 2), ("android", 8)])
+        by = {(r["platform"], r["ram_gb"]): r for r in rows}
+        self.assertIsNone(by[("ios", 1)]["pick"])                           # 0.45 GB: nothing fits
+        self.assertEqual((by[("android", 2)]["pick"]["id"], by[("android", 2)]["pick"]["file"]),
+                         ("tiny-1b", "tiny-1b.Q4_K_M.gguf"))                # 1.0 GB: only the 0.8 GB file
+        self.assertEqual((by[("ios", 8)]["pick"]["quant"], by[("ios", 8)]["pick"]["file"]),
+                         ("Q4_K_M", "mid-4b.Q4_K_M.gguf"))
+        self.assertEqual((by[("android", 8)]["pick"]["quant"], by[("android", 8)]["pick"]["file"]),
+                         ("Q6_K", "mid-4b.Q6_K.gguf"))
+        self.assertTrue(by[("android", 8)]["pick"]["file_verified"])
+
+    def test_offline_file_name_is_marked_unverified(self):
+        rows, _ = self._rows(online=False)
+        p = [r for r in rows if r["platform"] == "ios" and r["ram_gb"] == 8][0]["pick"]
+        self.assertEqual(p["file"], "Mid 4B.Q4_K_M.gguf")
+        self.assertFalse(p["file_verified"])
+        self.assertIn("(unverified)", phone.table_markdown(rows))
+
+    def test_each_repo_and_quant_looked_up_once(self):
+        _, hf = self._rows()
+        self.assertEqual(hf.call_count, 3)  # (tiny, Q4_K_M), (mid, Q4_K_M), (mid, Q6_K)
+
+    def test_markdown(self):
+        rows, _ = self._rows()
+        md = phone.table_markdown(rows).splitlines()
+        self.assertEqual(len(md), 2 + 6)
+        self.assertIn("| iPhone | 1 GB | 0.45 GB | none fits |", md[2])
+        self.assertIn("`mid-4b.Q6_K.gguf` | 3.8 GB | no |", md[-1])
+
+    def test_cmd_table_json(self):
+        with mock.patch.object(phone, "hf_files", return_value=[]):
+            code, data, _ = self.run_json(phone.cmd, Args(json=True, phone=[], table=True), {}, ALL)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(data["rows"]), 10)
+        self.assertEqual(data["rule"], {"ios": 0.45, "android": 0.5})
+
 
 if __name__ == "__main__":
     unittest.main()

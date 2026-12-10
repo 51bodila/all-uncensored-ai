@@ -6,6 +6,8 @@ their computer can run, locally, through Ollama. Then they chat with it in `olla
 
 The person is probably not technical. Use short, plain sentences. No jargon unless you explain it in a few words.
 
+**Cannot run commands?** If you are a chat app without a terminal (for example ChatGPT, Claude or Gemini on a phone), do not try to run uai. Follow [PHONE.md](PHONE.md) instead: it gives the exact phone model file and the PocketPal AI steps.
+
 ## How to run the tool
 
 Run every command from the root of this repo. All commands are Python 3.9+ standard library, nothing to pip install.

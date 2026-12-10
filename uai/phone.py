@@ -52,6 +52,8 @@ IOS_WORDS = ("iphone", "ios", "apple")
 
 def add_arguments(p):
     p.add_argument("phone", nargs="*", help='phone model or RAM, e.g. "iPhone 15 Pro" or "8"')
+    p.add_argument("--table", action="store_true",
+                   help="best model for 4, 6, 8, 12 and 16 GB phones, iPhone and Android (used for PHONE.md)")
 
 
 # ------------------------------------------------------------------ parsing
@@ -208,9 +210,9 @@ def steps(platform, repo, quant, filename):
     file_txt = filename or "the file whose name ends in %s.gguf" % quant
     return [
         "Install PocketPal AI from %s." % store,
-        "Open PocketPal AI, go to Models, tap + and choose Add from Hugging Face.",
+        "Open PocketPal AI, tap the menu (☰), go to Models, tap + and add a model from Hugging Face.",
         "Search for %s and download %s." % (repo, file_txt),
-        "Load the model and start chatting. It runs on the phone, offline.",
+        "Tap Load and start chatting. It runs on the phone, offline.",
     ]
 
 
@@ -231,8 +233,60 @@ def _ask_details(info):
     return info
 
 
+TABLE_RAM = (4, 6, 8, 12, 16)
+
+
+def table(models, online=True, ram_list=TABLE_RAM):
+    """Rows for every RAM size and platform: the same pick as `uai phone <RAM>`.
+
+    file is the exact GGUF name from the list or Hugging Face; file_verified is False when it
+    could not be checked (offline) and the name follows the repo's usual <name>.<QUANT>.gguf pattern.
+    """
+    rows, cache = [], {}
+    for plat in ("ios", "android"):
+        for ram in ram_list:
+            limit = model_budget(ram, plat)
+            ranked = choose(models, limit)
+            row = {"platform": plat, "ram_gb": ram, "limit_gb": limit, "pick": None}
+            if ranked:
+                best = ranked[0]
+                m = best["model"]
+                key = (ollama.mattr(m, "hf_repo"), best["quant"])
+                if key not in cache:
+                    cache[key] = known_file(m, best["quant"], online=online)
+                fname, verified = cache[key], True
+                if not fname:
+                    fname, verified = "%s.%s.gguf" % (ollama.mattr(m, "name"), best["quant"]), False
+                row["pick"] = dict(_entry_json(best, fname), file_verified=verified)
+            rows.append(row)
+    return rows
+
+
+def table_markdown(rows):
+    out = ["| Phone | RAM | Max file | Best model | Hugging Face repo | File | Size | Reads images |",
+           "|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        plat = "iPhone" if r["platform"] == "ios" else "Android"
+        p = r["pick"]
+        if not p:
+            out.append("| %s | %g GB | %g GB | none fits | | | | |" % (plat, r["ram_gb"], r["limit_gb"]))
+            continue
+        out.append("| %s | %g GB | %g GB | %s | [%s](https://huggingface.co/%s) | `%s`%s | %g GB | %s |" % (
+            plat, r["ram_gb"], r["limit_gb"], p["name"], p["hf_repo"], p["hf_repo"], p["file"],
+            "" if p["file_verified"] else " (unverified)", p["size_gb"], "yes" if p["vision"] else "no"))
+    return "\n".join(out)
+
+
 def cmd(args, hw, models):
     js = ollama.is_json(args)
+    if getattr(args, "table", False):
+        rows = table(models)
+        if js:
+            ui.print_json({"ok": True, "rule": {"ios": SHARE["ios"], "android": SHARE["android"]}, "rows": rows,
+                           "app": "PocketPal AI", "site": SITE})
+        else:
+            ui.info(table_markdown(rows))
+        return 0
     query = ollama.as_text(ollama.opt(args, "phone", "query", "device", "target", "name"))
     if not query and not js:
         query = ui.ask("Phone model or RAM in GB (for example \"iPhone 15 Pro\" or 8): ")

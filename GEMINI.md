@@ -1,6 +1,8 @@
 # GEMINI.md
 
 Follow AGENTS.md in this repo. It has the full setup flow, the rules, and the list of commands.
+**Cannot run commands?** If you are a chat app without a terminal (for example ChatGPT, Claude or Gemini on a phone), do not try to run uai. Follow [PHONE.md](PHONE.md) instead: it gives the exact phone model file and the PocketPal AI steps.
+
 Read it before you do anything. The key flow, in short:
 
 1. Run `python3 uai.py detect --json` from the repo root (Windows: `py -3 uai.py detect --json` or `python uai.py detect --json`).
