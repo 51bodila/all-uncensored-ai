@@ -75,6 +75,16 @@ class BudgetRuleTests(unittest.TestCase):
             {"vendor": "amd", "name": "RX 6600", "vram_gb": 8.0}]})
         self.assertEqual(hw["budget_gb"], 12.0)
 
+    def test_intel_mac_is_cpu_only(self):
+        # docs.ollama.com/macos: "Apple M series (CPU and GPU support) or x86 (CPU only)".
+        # An Intel MacBook Pro with a Radeon Pro 5500M: _gpus() gives [] on Intel Macs.
+        hw = detect.finish({"os": "macos", "ram_gb": 16.0, "gpus": [], "apple_silicon": False})
+        self.assertEqual(hw["mode"], "cpu")
+        self.assertAlmostEqual(hw["budget_gb"], 9.6)
+        self.assertTrue(any("Intel Mac" in n for n in hw["notes"]))
+        self.assertIn("Intel Macs", detect.describe_gpu(hw))
+        self.assertEqual(detect._gpus("macos", False, "Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz"), [])
+
     def test_apple_silicon_75_percent(self):
         hw = detect.finish({"ram_gb": 24.0, "gpus": [], "apple_silicon": True})
         self.assertEqual(hw["mode"], "unified")

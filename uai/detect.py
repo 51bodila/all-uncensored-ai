@@ -427,7 +427,10 @@ def finish(info):
             hw["mode"] = "cpu"
             hw["vram_gb"] = 0.0
             hw["budget_gb"] = round(ram * CPU_SHARE, 1)
-            if any((g.get("vram_gb") or 0) > 0 for g in gpus):
+            if hw.get("os") == "macos":
+                # docs.ollama.com/macos: "Apple M series (CPU and GPU support) or x86 (CPU only)"
+                notes.append("Intel Mac: Ollama runs models on the CPU only, its graphics chip is not used.")
+            elif any((g.get("vram_gb") or 0) > 0 for g in gpus):
                 notes.append("GPU has under %d GB of memory, so the model runs on the CPU." % MIN_GPU_GB)
             else:
                 notes.append("No usable GPU found, so the model runs on the CPU (slower).")
@@ -518,6 +521,8 @@ def describe_gpu(hw):
     gpus = [g for g in hw.get("gpus") or [] if g.get("vendor") != "apple"]
     if hw.get("mode") == "gpu":  # leave out small integrated GPUs that do not count
         gpus = [g for g in gpus if (g.get("vram_gb") or 0) >= MIN_GPU_GB] or gpus
+    if not gpus and hw.get("os") == "macos":
+        return "not used by Ollama on Intel Macs (runs on CPU)"
     if not gpus:
         return "none found (runs on CPU)"
     return ", ".join("%s %s GB" % (g.get("name"), _num(g.get("vram_gb") or 0)) for g in gpus)
