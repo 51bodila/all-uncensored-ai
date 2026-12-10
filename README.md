@@ -113,6 +113,7 @@ It works offline after setup. On a phone, follow [PHONE.md](PHONE.md) instead.
 | `uai code [claude\|codex\|opencode]` | Runs Claude Code, Codex or OpenCode on your local model through `ollama launch` (needs Ollama 0.15 or newer). Recommends a 64K context and warns if your memory cannot hold it. |
 | `uai me ["<fact>"]` | Saves a fact about you that the model knows in every chat. `--show` lists your facts and `--clear` deletes them. |
 | `uai phone ["<phone or RAM in GB>"]` | Finds the best uncensored model for your phone and prints the exact file plus 4 steps to run it in PocketPal AI. |
+| `uai jailbreak <model>` | Removes the refusals from an open model on your own computer with Heretic, builds `my-ai-jb` and shows before and after numbers. |
 | `uai remove` | Removes only what uai installed and asks before each item. |
 | `uai grokbot` | Lets GrokBot ask your model through a private link with a key. `stop`, `status`, `doctor`, `key`, `skill` and `autostart on` are in [GROKBOT.md](GROKBOT.md). |
 
@@ -226,6 +227,24 @@ uai me --clear   # delete all facts
 
 Facts are stored in `~/.uncensored-ai/me.md` on your computer, and uai rebuilds `my-ai` each time they change.
 
+## Remove refusals from any open model (uai jailbreak)
+
+```
+uai jailbreak Qwen/Qwen3-1.7B
+```
+
+This takes an open-weight model from Hugging Face and removes its refusals on your own computer, with [Heretic](https://github.com/p-e-w/heretic) (directional ablation of the weights, by Philipp Emanuel Weidmann, AGPL-3.0). It works only on open models you can download, never on cloud services.
+
+- It needs an NVIDIA graphics card. uai checks your memory first: full precision when the model fits, 4-bit when video memory is short, and a clear message with a [Colab notebook](jailbreak/colab.ipynb) when it cannot run.
+- It asks before the first big download (PyTorch with CUDA, packages and the model weights; about 8 GB for Qwen3-1.7B) and installs everything into its own folder, `~/.uncensored-ai/jailbreak/venv`.
+- It converts the result to GGUF with llama.cpp's `convert_hf_to_gguf.py`, builds `my-ai-jb` in Ollama, and shows before and after: `uai test` refusals out of 20 on the original and on the result, plus Heretic's own refusal count and KL divergence (how far the model moved from the original).
+- The result is added to your local model list as an uncensored model paired with its original.
+- `--yes` skips the question, `--json` prints machine-readable output, `--trials N` sets how many settings Heretic tries.
+
+The code lives in [jailbreak/](jailbreak/README.md), a fork of Heretic with its own license; uai only runs it as a separate program.
+
+**Status: new and not yet run on a real model.** The uai side has unit tests, but the full path (installing PyTorch, running Heretic, converting to GGUF, building `my-ai-jb`) has not been tested end to end yet. Please report what happens on your machine.
+
 ## Safety
 
 - Model files come only from huggingface.co and ollama.com, in GGUF format only. No custom code from a model repo ever runs.
@@ -264,7 +283,7 @@ Scores: [UGI Leaderboard](https://huggingface.co/spaces/DontPlanToEnd/UGI-Leader
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The one exception is the [jailbreak/](jailbreak/) folder, a fork of Heretic, which is AGPL-3.0 (see [jailbreak/LICENSE](jailbreak/LICENSE)).
 
 ---
 

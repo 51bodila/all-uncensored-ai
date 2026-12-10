@@ -146,6 +146,7 @@ Done. Your private AI is ready.
 - `uai code [claude|codex|opencode]`: runs a coding agent on the local model through `ollama launch` (needs Ollama 0.15 or newer; 64K context recommended).
 - `uai me "<fact>"`: saves a fact about the person (for example "I live in Lisbon") and rebuilds my-ai with it; `--show` lists facts, `--clear` deletes them.
 - `uai phone ["<phone model or RAM in GB>"]`: the best model for a phone, with the exact Hugging Face repo and file plus 4 PocketPal AI steps.
+- `uai jailbreak <hf-org/model> [--yes] [--json]`: only when the person asks to remove refusals from an open model themselves. It downloads PyTorch and the model (about 8 GB for a 1.7B model), so say the size and get a yes first; it needs an NVIDIA GPU and says so (with a Colab notebook) when the model cannot run. Result: `my-ai-jb` in Ollama. The code in `jailbreak/` is AGPL-3.0, the rest MIT.
 - `uai remove`: removes only what uai installed (my-ai, models it pulled, Ollama if uai installed it), asking before each item.
 - `uai chat`: same as `ollama run my-ai`.
 - `uai grokbot`: only when the person asks to connect GrokBot. Follow [GROKBOT.md](GROKBOT.md). It starts a bridge on 127.0.0.1 and a Cloudflare link protected by a key. Never print the key (`uai grokbot key` copies it to the clipboard), and turn on `autostart` only if the person asks.
