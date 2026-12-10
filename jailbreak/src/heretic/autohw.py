@@ -5,6 +5,8 @@
 # non-interactive mode and the automatic hardware settings. The decision functions use only
 # the standard library, so they can be tested without PyTorch.
 
+from __future__ import annotations  # uai: lets uai's tests import this file on Python 3.9
+
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
