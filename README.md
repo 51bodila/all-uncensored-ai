@@ -129,7 +129,7 @@ Global flags: `--json` prints machine-readable output with no colors or question
 
 ## New this month
 
-Pinned because they are new. They have no UGI scores yet, so "Pick for me" does not choose them on its own. Models split into several files run with [llama.cpp](https://github.com/ggml-org/llama.cpp) (`llama-server`), because Ollama cannot download split files.
+Pinned because they are new. Qwen 4 has no UGI scores yet, so "Pick for me" does not choose it on its own; Inkling-2-Mini-Uncensored already scores UGI 43.0, NatInt 23.0 and answers 9.2 of 10 (the original: 18.5, 26.9 and 3.2 of 10). Models split into several files run with [llama.cpp](https://github.com/ggml-org/llama.cpp) (`llama-server`), because Ollama cannot download split files.
 
 | Model | What it is | Download (Q4) | Install |
 |---|---|---|---|
