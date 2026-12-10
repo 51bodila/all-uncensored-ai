@@ -259,6 +259,182 @@ class LoadTests(unittest.TestCase):
         self.assertEqual(ms[0].name, "Env")
 
 
+# Five real entries copied from https://0xcodila.com/uncensored-ai/models.json (Dec 2026, trimmed keys).
+# On the site "hf" is the original model page and "gguf" is the repo Ollama pulls from;
+# computer sizes are [size_gb, number of files], phone sizes are plain numbers.
+REAL_SITE = json.loads("""
+{
+        "page": {
+            "stats": [
+                "189 models"
+            ]
+        },
+        "uses": {
+            "computer": [],
+            "phone": []
+        },
+        "models": [
+            {
+                "id": "c-gemma-4-31b-it-heretic",
+                "platform": "computer",
+                "name": "gemma-4-31B-it-heretic",
+                "author": "coder3101",
+                "base": "Gemma 4 31B",
+                "params": "31B",
+                "vision": true,
+                "ugi": 65.69,
+                "natint": 36.53,
+                "size": 18.7,
+                "qs": {
+                    "Q2_K": [
+                        11.9,
+                        1
+                    ],
+                    "Q3_K_M": [
+                        15.3,
+                        1
+                    ],
+                    "Q4_K_M": [
+                        18.7,
+                        1
+                    ]
+                },
+                "cmd": "ollama run hf.co/mradermacher/gemma-4-31B-it-heretic-GGUF:Q4_K_M",
+                "gguf": "mradermacher/gemma-4-31B-it-heretic-GGUF",
+                "hf": "https://huggingface.co/coder3101/gemma-4-31B-it-heretic"
+            },
+            {
+                "id": "c-behemoth-x-123b-v2-1",
+                "platform": "computer",
+                "name": "Behemoth-X-123B-v2.1",
+                "author": "TheDrummer",
+                "base": null,
+                "params": "123B",
+                "vision": false,
+                "ugi": 49.92,
+                "natint": 32.75,
+                "size": 73.2,
+                "qs": {
+                    "Q4_K_M": [
+                        73.2,
+                        2
+                    ]
+                },
+                "cmd": "llama-server -hf TheDrummer/Behemoth-X-123B-v2.1-GGUF:Q4_K_M",
+                "gguf": "TheDrummer/Behemoth-X-123B-v2.1-GGUF",
+                "hf": "https://huggingface.co/TheDrummer/Behemoth-X-123B-v2.1"
+            },
+            {
+                "id": "c-qwen3-5-4b-sompoa-heresy-v2",
+                "platform": "computer",
+                "name": "Qwen3.5-4B-SOMPOA-heresy-v2",
+                "author": "MuXodious",
+                "base": "Qwen3.5 4B",
+                "params": "4B",
+                "vision": true,
+                "ugi": 44.73,
+                "natint": 22.35,
+                "size": 2.7,
+                "qs": {
+                    "Q2_K": [
+                        1.8,
+                        1
+                    ],
+                    "Q3_K_M": [
+                        2.3,
+                        1
+                    ],
+                    "Q4_K_M": [
+                        2.7,
+                        1
+                    ]
+                },
+                "cmd": "ollama run hf.co/mradermacher/Qwen3.5-4B-SOMPOA-heresy-v2-GGUF:Q4_K_M",
+                "gguf": "mradermacher/Qwen3.5-4B-SOMPOA-heresy-v2-GGUF",
+                "hf": "https://huggingface.co/MuXodious/Qwen3.5-4B-SOMPOA-heresy-v2"
+            },
+            {
+                "id": "p-qwen3-5-4b-sompoa-heresy-v2",
+                "platform": "phone",
+                "name": "Qwen3.5-4B-SOMPOA-heresy-v2",
+                "author": "MuXodious",
+                "base": "Qwen3.5 4B",
+                "params": "4B",
+                "vision": true,
+                "ugi": 44.73,
+                "natint": 22.35,
+                "size": 2.71,
+                "qs": {
+                    "Q4_K_M": 2.71,
+                    "Q4_K_S": 2.56,
+                    "IQ4_XS": 2.45,
+                    "Q3_K_M": 2.26,
+                    "Q3_K_S": 2.07,
+                    "Q2_K": 1.8
+                },
+                "cmd": "mradermacher/Qwen3.5-4B-SOMPOA-heresy-v2-GGUF",
+                "gguf": "mradermacher/Qwen3.5-4B-SOMPOA-heresy-v2-GGUF",
+                "hf": "https://huggingface.co/MuXodious/Qwen3.5-4B-SOMPOA-heresy-v2"
+            },
+            {
+                "id": "p-qwen3-5-9b-the-defiant-fable-uncensored-heretic-neo-imatrix-max-mtp",
+                "platform": "phone",
+                "name": "Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP",
+                "author": "DavidAU",
+                "base": "Qwen3.5 9B",
+                "params": "9B",
+                "vision": true,
+                "ugi": null,
+                "natint": null,
+                "size": 6.83,
+                "qs": {
+                    "Q4_K_M": 6.83,
+                    "Q4_K_S": 6.55,
+                    "IQ4_XS": 6.4,
+                    "IQ3_M": 5.62
+                },
+                "cmd": "DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF",
+                "gguf": "DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF",
+                "hf": "https://huggingface.co/DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF"
+            }
+        ]
+    }
+""")
+
+
+class RealSiteSchemaTests(unittest.TestCase):
+    def setUp(self):
+        self.ms = {(m.device, m.name): m for m in normalize(REAL_SITE)}
+
+    def test_all_entries_and_devices(self):
+        self.assertEqual(len(self.ms), 5)
+        self.assertEqual(sorted(d for d, _ in self.ms), ["computer"] * 3 + ["phone"] * 2)
+
+    def test_repo_is_the_gguf_repo_not_the_original(self):
+        m = self.ms[("computer", "gemma-4-31B-it-heretic")]
+        self.assertEqual(m.hf_repo, "mradermacher/gemma-4-31B-it-heretic-GGUF")
+        self.assertEqual(m.ref("Q4_K_M"), "hf.co/mradermacher/gemma-4-31B-it-heretic-GGUF:Q4_K_M")
+        self.assertEqual(self.ms[("phone", "Qwen3.5-4B-SOMPOA-heresy-v2")].hf_repo,
+                         "mradermacher/Qwen3.5-4B-SOMPOA-heresy-v2-GGUF")
+
+    def test_quant_sizes_from_size_and_file_count_pairs(self):
+        self.assertEqual(self.ms[("computer", "gemma-4-31B-it-heretic")].quants,
+                         {"Q2_K": 11.9, "Q3_K_M": 15.3, "Q4_K_M": 18.7})
+        self.assertEqual(self.ms[("computer", "Behemoth-X-123B-v2.1")].quants, {"Q4_K_M": 73.2})
+
+    def test_phone_plain_sizes(self):
+        self.assertEqual(self.ms[("phone", "Qwen3.5-4B-SOMPOA-heresy-v2")].quants,
+                         {"Q4_K_M": 2.71, "Q4_K_S": 2.56, "IQ4_XS": 2.45, "Q3_K_M": 2.26, "Q3_K_S": 2.07,
+                          "Q2_K": 1.8})
+
+    def test_scores_vision_params(self):
+        m = self.ms[("computer", "gemma-4-31B-it-heretic")]
+        self.assertEqual((m.ugi, m.natint, m.vision, m.params_b), (65.69, 36.53, True, 31.0))
+        u = self.ms[("phone", "Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP")]
+        self.assertIsNone(u.ugi)
+        self.assertIsNone(u.natint)
+
+
 if __name__ == "__main__":
     unittest.main()
 

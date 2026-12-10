@@ -113,8 +113,10 @@ _CONTAINER_KEYS = {"models", "items", "data", "results", "list", "entries", "row
 # Candidate raw keys per field, first match wins (normalized spelling).
 K_ID = ("id", "slug", "key", "modelid", "uid")
 K_NAME = ("name", "title", "displayname", "label", "modelname", "model")
-K_REPO = ("hfrepo", "repo", "repoid", "hf", "huggingface", "hfid", "huggingfacerepo", "ggufrepo",
-          "gguf", "hfurl", "huggingfaceurl", "url", "link", "href")
+# The GGUF repo comes first: on the site "hf" is the original (safetensors) model page and
+# "gguf" is the repo Ollama can pull from.
+K_REPO = ("ggufrepo", "gguf", "hfrepo", "repo", "repoid", "hf", "huggingface", "hfid", "huggingfacerepo",
+          "hfurl", "huggingfaceurl", "url", "link", "href")
 K_CMD = ("cmd", "command", "ollama", "ollamacmd", "ollamacommand", "ollamarun", "run", "copy",
          "copycommand", "copycmd", "pull", "install")
 K_DEVICE = ("device", "platform", "target", "category", "section", "type", "kind", "group", "for")
@@ -269,7 +271,7 @@ def _gb(value, unit_hint=""):
 def _parse_quants(value):
     """Quant sizes in any of these shapes -> ({QUANT: gb}, {QUANT: file}).
 
-    {"Q4_K_M": 5.6} | {"Q4_K_M": "5.6 GB"} | {"Q4_K_M": {"gb": 5.6, "file": "..."}}
+    {"Q4_K_M": 5.6} | {"Q4_K_M": "5.6 GB"} | {"Q4_K_M": [5.6, 1]} | {"Q4_K_M": {"gb": 5.6, "file": "..."}}
     [{"quant": "Q4_K_M", "size_gb": 5.6, "file": "..."}] | [["Q4_K_M", 5.6]] | ["x.Q4_K_M.gguf"]
     "Q4_K_M: 5.6 GB, Q3_K_M: 4.6 GB"
     """
@@ -293,6 +295,9 @@ def _parse_quants(value):
             fname = _get(sub, K_QENTRY_FILE)
             fname = fname if isinstance(fname, str) else None
             add(q, _gb(v), fname)
+        elif isinstance(v, (list, tuple)) and v and q and not isinstance(v[0], (list, tuple, dict)):
+            # Site shape {"Q4_K_M": [18.7, 1]}: [size_gb, number of files].
+            add(q, _gb(v[0]))
         elif isinstance(v, (list, tuple)) and len(v) >= 2 and not q:
             add(str(v[0]), _gb(v[1]), v[2] if len(v) > 2 and isinstance(v[2], str) else None)
         elif isinstance(v, str) and not q and v.lower().endswith(".gguf"):
