@@ -2,7 +2,7 @@
   "page": {
     "lede": "Run them free on your own computer or your phone, even offline. Your prompts never leave your device. Pick your device below to see what fits, then copy one command to start.",
     "stats": [
-      "298 models: 252 uncensored and 46 originals from their makers",
+      "308 models: 256 uncensored and 52 originals from their makers",
       "18 run on an 8 GB laptop",
       "56 fit an 8 GB phone",
       "52 ready to use by API",
@@ -43,49 +43,49 @@
       {
         "key": "analysis",
         "label": "Research and analysis",
-        "count": 89
+        "count": 94
       },
       {
         "key": "code",
         "label": "Coding",
-        "count": 63
+        "count": 67
       },
       {
         "key": "vision",
         "label": "Reads images",
-        "count": 60
+        "count": 67
       },
       {
         "key": "fast",
         "label": "Fast and light",
-        "count": 56
+        "count": 64
       },
       {
         "key": "think",
         "label": "Thinks step by step",
-        "count": 72
+        "count": 78
       }
     ],
     "phone": [
       {
         "key": "ideas",
         "label": "Ideas and plans",
-        "count": 65
+        "count": 67
       },
       {
         "key": "vision",
         "label": "Reads images",
-        "count": 33
+        "count": 34
       },
       {
         "key": "think",
         "label": "Thinks step by step",
-        "count": 31
+        "count": 32
       },
       {
         "key": "fast",
         "label": "Small and fast",
-        "count": 46
+        "count": 48
       }
     ]
   },
@@ -9606,9 +9606,205 @@
       "untested": "22.1M downloads · 3,145 likes. Not on the leaderboard yet, so it has no scores."
     },
     {
+      "name": "Qwen4-35B-A3B-Uncensored",
+      "author": "AtomicChat",
+      "base": "Qwen4 35B A3B",
+      "letter": "A",
+      "params": "35B · 3B active",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Dec 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": true,
+      "dl": 6120465,
+      "gguf": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+      "hf": "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Alibaba Qwen",
+      "pair": "c-orig-qwen4-35b-a3b",
+      "untested": "6.1M downloads last month · 2,452 likes. Not on the leaderboard yet, so it has no scores.",
+      "id": "c-qwen4-35b-a3b-uncensored",
+      "platform": "computer",
+      "size": 38.6,
+      "qs": {
+        "Q4_K_M": [
+          38.6,
+          2
+        ]
+      },
+      "uses": [
+        "analysis",
+        "code",
+        "vision",
+        "fast",
+        "think"
+      ],
+      "good": "New (Dec 2026) and not scored yet. Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
+      "fit": "Needs about 41 GB of graphics or Mac memory (the file comes in 2 parts: use llama.cpp, not Ollama)",
+      "cmd": "llama-server -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M --jinja -c 32768 -ngl 99",
+      "app": "llama.cpp",
+      "i": 191
+    },
+    {
+      "name": "Qwen4-35B-A3B-Uncensored",
+      "author": "OpenUncensored",
+      "base": "Qwen4 35B A3B",
+      "letter": "O",
+      "params": "35B · 3B active",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Dec 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": true,
+      "dl": 5007733,
+      "gguf": "OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF",
+      "hf": "https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Alibaba Qwen",
+      "pair": "c-orig-qwen4-35b-a3b",
+      "untested": "5.0M downloads last month · 465 likes. Not on the leaderboard yet, so it has no scores.",
+      "id": "c-qwen4-35b-a3b-uncensored-2",
+      "platform": "computer",
+      "size": 36.0,
+      "qs": {
+        "Q4_K_M": [
+          36.0,
+          1
+        ]
+      },
+      "uses": [
+        "analysis",
+        "code",
+        "vision",
+        "fast",
+        "think"
+      ],
+      "good": "New (Dec 2026) and not scored yet. Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
+      "fit": "Needs about 38 GB of graphics or Mac memory",
+      "cmd": "ollama run hf.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M",
+      "app": "Ollama",
+      "i": 192
+    },
+    {
+      "name": "Qwen4-35B-A3B-abliterated-UD",
+      "author": "SC117",
+      "base": "Qwen4 35B A3B",
+      "letter": "S",
+      "params": "35B · 3B active",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Dec 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": true,
+      "dl": 3563254,
+      "gguf": "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF",
+      "hf": "https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Alibaba Qwen",
+      "pair": "c-orig-qwen4-35b-a3b",
+      "untested": "3.6M downloads last month · 746 likes. Not on the leaderboard yet, so it has no scores.",
+      "id": "c-qwen4-35b-a3b-abliterated-ud",
+      "platform": "computer",
+      "size": 35.2,
+      "qs": {
+        "Q4_K_M": [
+          35.2,
+          2
+        ]
+      },
+      "uses": [
+        "analysis",
+        "code",
+        "vision",
+        "fast",
+        "think"
+      ],
+      "good": "New (Dec 2026) and not scored yet. Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
+      "fit": "Needs about 37 GB of graphics or Mac memory (the file comes in 2 parts: use llama.cpp, not Ollama)",
+      "cmd": "llama-server -hf SC117/Qwen4-35B-A3B-abliterated-UD-GGUF:UD-Q4_K_M --jinja -c 32768 -ngl 99",
+      "app": "llama.cpp",
+      "i": 193
+    },
+    {
+      "name": "Qwen4-35B-A3B-Heretic",
+      "author": "synthetic0x",
+      "base": "Qwen4 35B A3B",
+      "letter": "S",
+      "params": "35B · 3B active",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Dec 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": true,
+      "dl": 2688956,
+      "gguf": "synthetic0x/Qwen4-35B-A3B-Heretic-GGUF",
+      "hf": "https://huggingface.co/synthetic0x/Qwen4-35B-A3B-Heretic",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Alibaba Qwen",
+      "pair": "c-orig-qwen4-35b-a3b",
+      "untested": "2.7M downloads last month · 289 likes. Not on the leaderboard yet, so it has no scores.",
+      "id": "c-qwen4-35b-a3b-heretic",
+      "platform": "computer",
+      "size": 36.0,
+      "qs": {
+        "Q4_K_M": [
+          36.0,
+          1
+        ],
+        "Q3_K_M": [
+          29.0,
+          1
+        ],
+        "IQ3_M": [
+          27.7,
+          1
+        ],
+        "Q2_K": [
+          25.3,
+          1
+        ]
+      },
+      "uses": [
+        "analysis",
+        "code",
+        "vision",
+        "fast",
+        "think"
+      ],
+      "good": "New (Dec 2026) and not scored yet. Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
+      "fit": "Needs about 38 GB of graphics or Mac memory",
+      "cmd": "ollama run hf.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF:Q4_K_M",
+      "app": "Ollama",
+      "i": 194
+    },
+    {
       "id": "c-qwen4-35b-a3b-uncensored-heretic-v2",
       "platform": "computer",
-      "i": 191,
+      "i": 195,
       "name": "Qwen4-35B-A3B-Uncensored-Heretic-v2",
       "author": "OS-Software",
       "base": "Qwen4 35B A3B",
@@ -9647,7 +9843,7 @@
         "fast",
         "think"
       ],
-      "good": "New (Dec 2026) and not scored yet. Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step. The most downloaded Qwen4 uncensored build.",
+      "good": "New (Dec 2026) and not scored yet. Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
       "fit": "Needs about 39 GB of graphics or Mac memory (the file is split in 2, so it runs with llama-server)",
       "cmd": "llama-server -hf OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v2-GGUF:UD-Q4_K_XL",
       "gguf": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v2-GGUF",
@@ -9660,11 +9856,55 @@
       "pair": "c-orig-qwen4-35b-a3b"
     },
     {
+      "name": "medgemma-2-26B-A4B-it",
+      "author": "Google",
+      "base": "MedGemma 2 26B A4B",
+      "letter": "G",
+      "params": "26B · 4B active",
+      "thinking": false,
+      "vision": true,
+      "api": false,
+      "date": "Dec 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": true,
+      "dl": 55403,
+      "gguf": "ggml-org/medgemma-2-26B-A4B-it-GGUF",
+      "hf": "https://huggingface.co/google/medgemma-2-26B-A4B-it",
+      "apiUrl": null,
+      "kind": "original",
+      "maker": "Google",
+      "pair": null,
+      "id": "c-medgemma-2-26b-a4b-it",
+      "platform": "computer",
+      "size": 16.4,
+      "qs": {
+        "Q4_K_M": [
+          16.4,
+          1
+        ]
+      },
+      "uses": [
+        "analysis",
+        "vision",
+        "fast"
+      ],
+      "good": "Sharp reasoning for hard questions, plans and reviewing your work. Reads images and screenshots. Fast enough to run inside an app or bot all day. The normal version from Google, tuned for medical text and images: it refuses some topics, and it is not a doctor. The Google page on Hugging Face asks you to accept Google's health-AI terms first; the download used here is not gated.",
+      "fit": "Needs about 18 GB of graphics or Mac memory",
+      "cmd": "ollama run hf.co/ggml-org/medgemma-2-26B-A4B-it-GGUF:Q4_K_M",
+      "app": "Ollama",
+      "untested": "55K downloads last month · 15 likes. Not on the leaderboard yet, so it has no scores.",
+      "i": 196
+    },
+    {
       "id": "c-orig-minicpm5-15b-a2-5b",
       "platform": "computer",
       "kind": "original",
       "pair": null,
-      "i": 192,
+      "i": 197,
       "name": "MiniCPM5-15B-A2.5B",
       "author": "OpenBMB",
       "maker": "OpenBMB",
@@ -9714,9 +9954,95 @@
       "untested": "45K downloads · 35 likes. Not on the leaderboard yet, so it has no scores."
     },
     {
+      "name": "medgemma-2-E4B-it",
+      "author": "Google",
+      "base": "MedGemma 2 E4B",
+      "letter": "G",
+      "params": "8B · 4.5B active",
+      "thinking": false,
+      "vision": true,
+      "api": false,
+      "date": "Dec 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": 33832,
+      "gguf": "ggml-org/medgemma-2-E4B-it-GGUF",
+      "hf": "https://huggingface.co/google/medgemma-2-E4B-it",
+      "apiUrl": null,
+      "kind": "original",
+      "maker": "Google",
+      "pair": null,
+      "id": "c-medgemma-2-e4b-it",
+      "platform": "computer",
+      "size": 5.6,
+      "qs": {
+        "Q4_K_M": [
+          5.6,
+          1
+        ]
+      },
+      "uses": [
+        "vision",
+        "fast"
+      ],
+      "good": "Quick, direct answers and short summaries. Reads images and screenshots. Fast enough to run inside an app or bot all day. The normal version from Google, tuned for medical text and images: it refuses some topics, and it is not a doctor. The Google page on Hugging Face asks you to accept Google's health-AI terms first; the download used here is not gated.",
+      "fit": "Needs about 8 GB of graphics or Mac memory",
+      "cmd": "ollama run hf.co/ggml-org/medgemma-2-E4B-it-GGUF:Q4_K_M",
+      "app": "Ollama",
+      "untested": "34K downloads last month · 8 likes. Not on the leaderboard yet, so it has no scores.",
+      "i": 198
+    },
+    {
+      "name": "Nanbeige4.3-3B",
+      "author": "Nanbeige",
+      "base": "Nanbeige4.3 3B",
+      "letter": "N",
+      "params": "3B",
+      "thinking": true,
+      "vision": false,
+      "api": false,
+      "date": "Dec 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": 29956,
+      "gguf": "Nanbeige/Nanbeige4.3-3B-GGUF",
+      "hf": "https://huggingface.co/Nanbeige/Nanbeige4.3-3B",
+      "apiUrl": null,
+      "kind": "original",
+      "maker": "Nanbeige",
+      "pair": null,
+      "id": "c-nanbeige4-3-3b",
+      "platform": "computer",
+      "size": 2.8,
+      "qs": {
+        "Q4_K_M": [
+          2.8,
+          1
+        ]
+      },
+      "uses": [
+        "fast",
+        "think"
+      ],
+      "good": "Quick, direct answers and short summaries. Built for agents and tool use, and strong at coding and reasoning for its size. Works the maths out step by step (a fast non-thinking mode is also available). Fast enough to run inside an app or bot all day.",
+      "fit": "Needs about 5 GB of graphics or Mac memory",
+      "cmd": "ollama run hf.co/Nanbeige/Nanbeige4.3-3B-GGUF:Q4_K_M",
+      "app": "Ollama",
+      "untested": "30K downloads last month · 156 likes. Not on the leaderboard yet, so it has no scores.",
+      "i": 199
+    },
+    {
       "id": "c-qwen4-35b-a3b-heretic-uncensored",
       "platform": "computer",
-      "i": 193,
+      "i": 200,
       "name": "Qwen4-35B-A3B-heretic-uncensored",
       "author": "aimeri",
       "base": "Qwen4 35B A3B",
@@ -9766,6 +10092,62 @@
       "kind": "uncensored",
       "maker": "Alibaba Qwen",
       "pair": "c-orig-qwen4-35b-a3b"
+    },
+    {
+      "name": "Sico-GUI-9B",
+      "author": "Microsoft",
+      "base": "Sico GUI 9B",
+      "letter": "M",
+      "params": "9B",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Dec 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": 5232,
+      "gguf": "bartowski/Sico-GUI-9B-GGUF",
+      "hf": "https://huggingface.co/microsoft/Sico-GUI-9B",
+      "apiUrl": null,
+      "kind": "original",
+      "maker": "Microsoft",
+      "pair": null,
+      "id": "c-sico-gui-9b",
+      "platform": "computer",
+      "size": 5.8,
+      "qs": {
+        "Q4_K_M": [
+          5.8,
+          1
+        ],
+        "Q3_K_M": [
+          4.5,
+          1
+        ],
+        "IQ3_M": [
+          4.8,
+          1
+        ],
+        "Q2_K": [
+          3.6,
+          1
+        ]
+      },
+      "uses": [
+        "vision",
+        "think",
+        "fast"
+      ],
+      "good": "Not a general chat model: it is a GUI agent from Microsoft (built on Qwen3.5-9B) that looks at a phone screenshot and answers with the next tap, type or scroll. Use it inside an agent harness; for normal chat pick another model. Reads images; thinks step by step.",
+      "fit": "Needs about 8 GB of graphics or Mac memory",
+      "cmd": "ollama run hf.co/bartowski/Sico-GUI-9B-GGUF:Q4_K_M",
+      "app": "Ollama",
+      "untested": "5K downloads last month · 2 likes. Not on the leaderboard yet, so it has no scores.",
+      "i": 201
     },
     {
       "id": "p-qwen3-5-4b-sompoa-heresy-v2",
@@ -13750,9 +14132,91 @@
       "pair": null
     },
     {
+      "name": "medgemma-2-E4B-it",
+      "author": "Google",
+      "base": "MedGemma 2 E4B",
+      "letter": "G",
+      "params": "8B · 4.5B active",
+      "thinking": false,
+      "vision": true,
+      "api": false,
+      "date": "Dec 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": 33832,
+      "gguf": "ggml-org/medgemma-2-E4B-it-GGUF",
+      "hf": "https://huggingface.co/google/medgemma-2-E4B-it",
+      "apiUrl": null,
+      "kind": "original",
+      "maker": "Google",
+      "pair": null,
+      "id": "p-medgemma-2-e4b-it",
+      "platform": "phone",
+      "size": 5.65,
+      "qs": {
+        "Q4_K_M": 5.65
+      },
+      "uses": [
+        "ideas",
+        "vision",
+        "fast"
+      ],
+      "good": "A solid pocket assistant: summarise the news, explain an idea, sanity-check a plan. Can read images and screenshots. The normal version from Google, tuned for medical text and images: it refuses some topics, and it is not a doctor. The Google page on Hugging Face asks you to accept Google's health-AI terms first; the download used here is not gated.",
+      "fit": "Needs a phone with 16 GB of memory or more (5.65 GB download)",
+      "cmd": "ggml-org/medgemma-2-E4B-it-GGUF",
+      "app": "PocketPal AI",
+      "untested": "34K downloads last month · 8 likes. Not on the leaderboard yet, so it has no scores.",
+      "i": 93
+    },
+    {
+      "name": "Nanbeige4.3-3B",
+      "author": "Nanbeige",
+      "base": "Nanbeige4.3 3B",
+      "letter": "N",
+      "params": "3B",
+      "thinking": true,
+      "vision": false,
+      "api": false,
+      "date": "Dec 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": 29956,
+      "gguf": "Nanbeige/Nanbeige4.3-3B-GGUF",
+      "hf": "https://huggingface.co/Nanbeige/Nanbeige4.3-3B",
+      "apiUrl": null,
+      "kind": "original",
+      "maker": "Nanbeige",
+      "pair": null,
+      "id": "p-nanbeige4-3-3b",
+      "platform": "phone",
+      "size": 2.79,
+      "qs": {
+        "Q4_K_M": 2.79
+      },
+      "uses": [
+        "ideas",
+        "think",
+        "fast"
+      ],
+      "good": "A solid pocket assistant: summarise the news, explain an idea, sanity-check a plan. Built for agents and tool use, and strong at coding and reasoning for its size. Works the maths out step by step (a fast non-thinking mode is also available). Fits almost any phone.",
+      "fit": "Needs a phone with 8 GB of memory or more (2.79 GB download)",
+      "cmd": "Nanbeige/Nanbeige4.3-3B-GGUF",
+      "app": "PocketPal AI",
+      "untested": "30K downloads last month · 156 likes. Not on the leaderboard yet, so it has no scores.",
+      "i": 94
+    },
+    {
       "id": "p-gemma-4-e4b-it-uncensored",
       "platform": "phone",
-      "i": 93,
+      "i": 95,
       "name": "gemma-4-E4B-it-uncensored",
       "author": "TrevorJS",
       "base": "Gemma 4 E4B",
@@ -13791,7 +14255,7 @@
     {
       "id": "p-gemma-4-e2b-it-uncensored",
       "platform": "phone",
-      "i": 94,
+      "i": 96,
       "name": "gemma-4-E2B-it-uncensored",
       "author": "TrevorJS",
       "base": "Gemma 4 E2B",
@@ -13830,7 +14294,7 @@
     {
       "id": "p-huihui-qwen3-5-2b-abliterated",
       "platform": "phone",
-      "i": 95,
+      "i": 97,
       "name": "Huihui-Qwen3.5-2B-abliterated",
       "author": "huihui-ai",
       "base": "Qwen3.5 2B",
@@ -13875,7 +14339,7 @@
     {
       "id": "p-deepseek-v4-pro-qwen3-5-4b-uncensored-heretic",
       "platform": "phone",
-      "i": 96,
+      "i": 98,
       "name": "DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic",
       "author": "xtools-at",
       "base": "Qwen3.5 4B",
@@ -13921,7 +14385,7 @@
     {
       "id": "p-minicpm5-2b-heretic-abliterated",
       "platform": "phone",
-      "i": 97,
+      "i": 99,
       "name": "MiniCPM5-2B-heretic-abliterated",
       "author": "Abiray",
       "base": "MiniCPM5 2B",
@@ -13962,7 +14426,7 @@
     {
       "id": "p-gemma-4-e2b-it-ultra-uncensored-heretic",
       "platform": "phone",
-      "i": 98,
+      "i": 100,
       "name": "gemma-4-E2B-it-ultra-uncensored-heretic",
       "author": "llmfan46",
       "base": "Gemma 4 E2B",
@@ -14002,7 +14466,7 @@
     {
       "id": "p-dolphin3-0-llama3-2-3b",
       "platform": "phone",
-      "i": 99,
+      "i": 101,
       "name": "Dolphin3.0-Llama3.2-3B",
       "author": "dphn",
       "base": "Llama 3.2 3B",
@@ -14046,7 +14510,7 @@
     {
       "id": "p-lfm2-5-2-6b-heretic-abliterated",
       "platform": "phone",
-      "i": 100,
+      "i": 102,
       "name": "LFM2.5-2.6B-Heretic-Abliterated",
       "author": "Abiray",
       "base": "LFM2.5 2.6B",
@@ -14087,7 +14551,7 @@
     {
       "id": "p-nemotron3-nano-4b-uncensored-hauhaucs-aggressive",
       "platform": "phone",
-      "i": 101,
+      "i": 103,
       "name": "Nemotron3-Nano-4B-Uncensored-HauhauCS-Aggressive",
       "author": "HauhauCS",
       "base": "NVIDIA Nemotron 3 Nano 4B",
@@ -14132,7 +14596,7 @@
     {
       "id": "p-huihui-qwen3-5-0-8b-abliterated",
       "platform": "phone",
-      "i": 102,
+      "i": 104,
       "name": "Huihui-Qwen3.5-0.8B-abliterated",
       "author": "huihui-ai",
       "base": "Qwen3.5 0.8B",
@@ -14177,7 +14641,7 @@
     {
       "id": "p-huihui-qwen3-1-7b-abliterated-v2",
       "platform": "phone",
-      "i": 103,
+      "i": 105,
       "name": "Huihui-Qwen3-1.7B-abliterated-v2",
       "author": "huihui-ai",
       "base": "Qwen3 1.7B",
