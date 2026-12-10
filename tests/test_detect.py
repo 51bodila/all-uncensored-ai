@@ -228,6 +228,47 @@ class DesktopReserveTests(unittest.TestCase):
                          [{"vendor": "nvidia", "name": "NVIDIA GeForce RTX 3060", "vram_gb": 12.0, "vram_used_gb": 1.43}])
         self.assertEqual(detect.parse_nvidia_smi("RTX 4090, 24564\n")[0]["vram_gb"], 24.0)
 
+    # /api/ps reply from the Ollama API docs (docs/api.md, "List Running Models"); size_vram is bytes.
+    PS_SAMPLE = {"models": [{"name": "mistral:latest", "model": "mistral:latest", "size": 5137025024,
+                             "details": {"format": "gguf", "quantization_level": "Q4_0"},
+                             "expires_at": "2024-06-04T14:38:31.83753-07:00", "size_vram": 5137025024}]}
+
+    def test_ollama_vram_same_unit_as_nvidia_smi(self):
+        # nvidia-smi MiB / 1024 is GiB, so Ollama's bytes must be divided by 1024**3, not 1e9.
+        self.assertAlmostEqual(detect.ollama_vram_from_ps(self.PS_SAMPLE), 4.78, places=2)
+        gpus = detect.parse_nvidia_smi("NVIDIA GeForce RTX 3060, 12288, 6400\n")  # 6.25 GiB in use
+        ollama_gb = detect.ollama_vram_from_ps(self.PS_SAMPLE)
+        self.assertEqual(detect.desktop_reserve("windows", gpus, ollama_gb), 1.5)
+        self.assertEqual(detect.ollama_vram_from_ps({"models": None}), 0.0)
+        self.assertEqual(detect.ollama_vram_from_ps(None), 0.0)
+
+    def test_ollama_ps_skips_http_proxy(self):
+        import http.server
+        import json as _json
+        import threading
+        body = _json.dumps(self.PS_SAMPLE).encode("utf-8")
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200 if self.path == "/api/ps" else 404)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        env = {"OLLAMA_HOST": "127.0.0.1:%d" % srv.server_port,
+               "http_proxy": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9"}
+        with mock.patch.dict(os.environ, env):
+            os.environ.pop("no_proxy", None)
+            os.environ.pop("NO_PROXY", None)
+            self.assertAlmostEqual(detect._ollama_vram_gb(timeout=5), 4.78, places=2)
+
 
 if __name__ == "__main__":
     unittest.main()

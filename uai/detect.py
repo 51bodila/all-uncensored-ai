@@ -446,18 +446,28 @@ def desktop_reserve(osname, gpus, ollama_gb=0.0):
     return round(max(floor, measured), 1)
 
 
+def ollama_vram_from_ps(data):
+    """GB (GiB, like nvidia-smi's MiB / 1024) held in VRAM by models in an /api/ps reply.
+
+    size_vram is in bytes (docs/api.md, "List Running Models"): 5137025024 -> 4.78.
+    """
+    try:
+        total = sum(float(m.get("size_vram") or 0) for m in (data or {}).get("models") or [])
+    except (TypeError, ValueError, AttributeError):
+        return 0.0
+    return total / GIB
+
+
 def _ollama_vram_gb(timeout=1.5):
     """VRAM held by models Ollama has loaded now (they are ours to unload, not the desktop's)."""
-    import json
     import urllib.request
-    host = os.environ.get("OLLAMA_HOST", "127.0.0.1:11434")
-    if not host.startswith("http"):
-        host = "http://" + host
-    host = host.replace("0.0.0.0", "127.0.0.1")
     try:
-        with urllib.request.urlopen(host.rstrip("/") + "/api/ps", timeout=timeout) as r:
-            data = json.loads(r.read().decode("utf-8"))
-        return sum((m.get("size_vram") or 0) for m in data.get("models") or []) / 1e9
+        from uai import ollama
+        url = ollama.base_url().rstrip("/") + "/api/ps"
+        # no HTTP proxy for the local server (http_proxy is common on company Linux machines)
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(url, timeout=timeout) as r:
+            return ollama_vram_from_ps(json.loads(r.read().decode("utf-8")))
     except Exception:
         return 0.0
 
