@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Download the list and check every Hugging Face repo
+      - name: Refresh scores, add new models, drop missing repos
         run: python scripts/update_models.py --commit-message "$RUNNER_TEMP/commit-message.txt"
 
       - name: Commit if changed
@@ -32,8 +32,8 @@ jobs:
             echo "No changes, nothing to commit."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "51bodila"
+          git config user.email "360441996+51bodila@users.noreply.github.com"
           git add data/models.json data/models-status.json
           git commit -F "$RUNNER_TEMP/commit-message.txt"
           git push
