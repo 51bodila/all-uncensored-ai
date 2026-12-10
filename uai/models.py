@@ -588,20 +588,6 @@ def candidate_files():
     return files
 
 
-def extras_path():
-    """Models made on this computer (uai jailbreak) live here, next to our state, never in the shared list."""
-    return Path(state.HOME) / "extras.json"
-
-
-def load_extras(seen_ids=()):
-    """Local extra models (same shape as the list), skipping ids already in the list. A broken file gives []."""
-    try:
-        extra = normalize(extras_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    return [m for m in extra if m.id not in seen_ids]
-
-
 def is_sample(source):
     return bool(source) and Path(str(source)).name == SAMPLE_NAME
 
@@ -623,7 +609,6 @@ def load_models(quiet=False):
         if is_sample(path) and not quiet:
             ui.warn("Using sample data (fictitious test models). Run `uai update` to get the real list.")
         models = drop_missing(models, path)
-        models = models + load_extras({m.id for m in models})
         return models, str(path)
     return [], ""
 
