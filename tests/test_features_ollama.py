@@ -275,6 +275,41 @@ class InstallTests(FeatureTest):
             self.assertIn("https://ollama.com/install.sh", ollama.update_hint())
 
 
+class StartServerTests(FeatureTest):
+    def start(self, app_brings_server_up):
+        up = {"now": False}
+
+        def fake_call(argv):
+            if app_brings_server_up:
+                up["now"] = True
+            return 0
+
+        def fake_popen(argv, **kwargs):
+            up["now"] = True
+            return mock.Mock()
+
+        with mock.patch("platform.system", return_value="Darwin"), \
+                mock.patch("os.path.isdir", return_value=True), \
+                mock.patch.object(ollama, "exe", return_value="/opt/homebrew/bin/ollama"), \
+                mock.patch.object(ollama, "server_up", side_effect=lambda: up["now"]), \
+                mock.patch.object(ollama, "APP_WAIT_S", 0.2), \
+                mock.patch("subprocess.call", side_effect=fake_call) as call, \
+                mock.patch("subprocess.Popen", side_effect=fake_popen) as popen:
+            ok = ollama.start_server(wait_s=1)
+        return ok, call, popen
+
+    def test_mac_app_starts_the_server(self):
+        ok, call, popen = self.start(app_brings_server_up=True)
+        self.assertTrue(ok)
+        self.assertEqual(call.call_args[0][0], ["open", "-a", "Ollama"])
+        popen.assert_not_called()
+
+    def test_mac_falls_back_to_ollama_serve(self):
+        ok, call, popen = self.start(app_brings_server_up=False)
+        self.assertTrue(ok)
+        self.assertEqual(popen.call_args[0][0], ["/opt/homebrew/bin/ollama", "serve"])
+
+
 
 class ThinkFlagTests(unittest.TestCase):
     def test_retry_without_think_when_model_rejects_it(self):

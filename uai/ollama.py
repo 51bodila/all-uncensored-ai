@@ -344,38 +344,52 @@ def server_up():
         return False
 
 
+APP_WAIT_S = 20
+
+
+def _wait_up(seconds):
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if server_up():
+            return True
+        time.sleep(0.5)
+    return server_up()
+
+
+def _spawn_serve(path, system):
+    """Run `ollama serve` in the background, its output in HOME/ollama-serve.log."""
+    home = Path(state.HOME)
+    home.mkdir(parents=True, exist_ok=True)
+    log = open(str(home / "ollama-serve.log"), "ab")
+    kwargs = {"stdout": log, "stderr": log, "stdin": subprocess.DEVNULL}
+    if system == "Windows":
+        kwargs["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | NEW_PROCESS_GROUP
+    else:
+        kwargs["start_new_session"] = True
+    subprocess.Popen([path, "serve"], **kwargs)
+
+
 def start_server(wait_s=30):
-    """Start Ollama if it is not running (app on macOS/Windows, `ollama serve` otherwise)."""
+    """Start Ollama if it is not running (app on macOS/Windows, `ollama serve` otherwise).
+
+    On macOS the app may open without starting its server (for example on its first
+    launch, or with no logged-in desktop), so after APP_WAIT_S it falls back to `ollama serve`.
+    """
     if server_up():
         return True
     path = exe()
     if not path:
         return False
     system = platform.system()
-    started = False
     try:
         if system == "Darwin" and os.path.isdir("/Applications/Ollama.app"):
-            started = subprocess.call(["open", "-a", "Ollama"]) == 0
-        if not started:
-            home = Path(state.HOME)
-            home.mkdir(parents=True, exist_ok=True)
-            log = open(str(home / "ollama-serve.log"), "ab")
-            kwargs = {"stdout": log, "stderr": log, "stdin": subprocess.DEVNULL}
-            if system == "Windows":
-                kwargs["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | NEW_PROCESS_GROUP
-            else:
-                kwargs["start_new_session"] = True
-            subprocess.Popen([path, "serve"], **kwargs)
-            started = True
+            if subprocess.call(["open", "-a", "Ollama"]) == 0 and _wait_up(min(APP_WAIT_S, wait_s)):
+                return True
+        _spawn_serve(path, system)
     except (OSError, subprocess.SubprocessError) as e:
         ui.err("Could not start Ollama: %s" % e)
         return False
-    deadline = time.time() + wait_s
-    while time.time() < deadline:
-        if server_up():
-            return True
-        time.sleep(0.5)
-    return server_up()
+    return _wait_up(wait_s)
 
 
 # ---------------------------------------------------------------- models
