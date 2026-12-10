@@ -3,12 +3,14 @@
 </p>
 
 <p align="center">
-  One command finds the strongest uncensored AI model your computer can run, installs it with Ollama and tunes it, so you can chat with it offline for free.
+  <b>Your own uncensored AI on your computer or your phone. Free, offline and private: no account, no limits, no refusals.</b><br>
+  One command checks your device, picks the best of hundreds of ranked models (uncensored builds next to the makers' originals), installs and tunes it. On a phone you get the exact file and 4 steps, and every model is on <a href="https://0xcodila.com/uncensored-ai/">0xcodila.com/uncensored-ai</a>.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-111111?style=flat-square"></a>
-  <img alt="Platforms: Windows, macOS, Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-111111?style=flat-square">
+  <img alt="Computers: Windows, macOS, Linux" src="https://img.shields.io/badge/computer-Windows%20%7C%20macOS%20%7C%20Linux-111111?style=flat-square">
+  <a href="PHONE.md"><img alt="Phones: iPhone and Android" src="https://img.shields.io/badge/phone-iPhone%20%7C%20Android-111111?style=flat-square"></a>
   <a href="https://x.com/0xCodila"><img alt="Follow @0xCodila" src="https://img.shields.io/badge/Follow-%400xCodila-111111?style=flat-square&logo=x&logoColor=white"></a>
 </p>
 
