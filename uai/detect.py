@@ -173,15 +173,38 @@ def _ram_bytes(osname):
         return 0
 
 
+LINUX_SERVICE_MODELS = "/usr/share/ollama/.ollama/models"
+LINUX_SERVICE_UNIT = "/etc/systemd/system/ollama.service"
+SYSTEMD_RUNNING = "/run/systemd/system"
+
+
+def _exists(path):
+    """Path.exists() that never raises. Path.exists() raises PermissionError when a parent folder
+    is private, e.g. /usr/share/ollama right after the Linux install (the person is not yet in
+    the ollama group, that needs a new login)."""
+    try:
+        return Path(path).exists()
+    except (OSError, ValueError):
+        return False
+
+
 def models_dir():
-    """Folder Ollama keeps models in: OLLAMA_MODELS, else ~/.ollama/models (Linux service: /usr/share/ollama)."""
+    """Folder Ollama keeps models in (docs.ollama.com/faq, "Where are models stored?").
+
+    OLLAMA_MODELS if set. Linux: the official installer runs Ollama as a systemd service as the
+    user "ollama", so models go to /usr/share/ollama/.ollama/models, often on another disk than
+    /home. ~/.ollama/models is used only without that service (the person runs `ollama serve`).
+    """
     env = os.environ.get("OLLAMA_MODELS")
     if env:
         return Path(env).expanduser()
     home = Path.home() / ".ollama" / "models"
-    service = Path("/usr/share/ollama/.ollama/models")
-    if sys.platform.startswith("linux") and not home.exists() and service.exists():
-        return service
+    if sys.platform.startswith("linux"):
+        service = Path(LINUX_SERVICE_MODELS)
+        if _exists(LINUX_SERVICE_UNIT):
+            return service
+        if not _exists(home) and (_exists(service.parent.parent) or _exists(SYSTEMD_RUNNING)):
+            return service  # installed, or the official installer will set up the service
     return home
 
 

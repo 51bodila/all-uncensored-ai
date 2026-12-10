@@ -2,6 +2,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -141,6 +142,65 @@ class RealDetectTests(unittest.TestCase):
                 del os.environ["OLLAMA_MODELS"]
             else:
                 os.environ["OLLAMA_MODELS"] = old
+
+
+class LinuxModelsDirTests(unittest.TestCase):
+    """docs.ollama.com/faq: Linux models live in /usr/share/ollama/.ollama/models (systemd service)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.home = root / "home"
+        self.home.mkdir()
+        self.service_home = root / "usr-share-ollama"
+        self.unit = root / "ollama.service"
+        self.systemd = root / "run-systemd-system"
+        patches = [
+            mock.patch.object(detect.sys, "platform", "linux"),
+            mock.patch.object(detect.Path, "home", classmethod(lambda cls: self.home)),
+            mock.patch.object(detect, "LINUX_SERVICE_MODELS", str(self.service_home / ".ollama" / "models")),
+            mock.patch.object(detect, "LINUX_SERVICE_UNIT", str(self.unit)),
+            mock.patch.object(detect, "SYSTEMD_RUNNING", str(self.systemd)),
+            mock.patch.dict(os.environ, {}, clear=False),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        os.environ.pop("OLLAMA_MODELS", None)
+
+    def test_service_unit_wins(self):
+        self.unit.write_text("[Service]\nExecStart=/usr/local/bin/ollama serve\nUser=ollama\n")
+        (self.home / ".ollama" / "models").mkdir(parents=True)
+        self.assertEqual(str(detect.models_dir()), detect.LINUX_SERVICE_MODELS)
+
+    def test_before_install_with_systemd_points_at_service_disk(self):
+        self.systemd.mkdir()
+        self.assertEqual(str(detect.models_dir()), detect.LINUX_SERVICE_MODELS)
+        self.assertIsNotNone(detect.free_disk_gb(detect.models_dir()))
+
+    def test_own_ollama_serve_uses_home(self):
+        (self.home / ".ollama" / "models").mkdir(parents=True)
+        self.assertEqual(detect.models_dir(), self.home / ".ollama" / "models")
+
+    def test_no_systemd_uses_home(self):
+        self.assertEqual(detect.models_dir(), self.home / ".ollama" / "models")
+
+    def test_private_service_folder_never_raises(self):
+        # Right after the official install the person is not in the "ollama" group yet, so
+        # stat() fails: PermissionError: [Errno 13] Permission denied: '/usr/share/ollama/.ollama/models'
+        self.unit.write_text("[Service]\nUser=ollama\n")
+        service = Path(detect.LINUX_SERVICE_MODELS)
+        real_exists = Path.exists
+
+        def exists(p):
+            if str(p).startswith(str(self.service_home)):
+                raise PermissionError(13, "Permission denied", str(p))
+            return real_exists(p)
+
+        with mock.patch.object(detect.Path, "exists", exists):
+            self.assertEqual(detect.models_dir(), service)
+            self.assertIsNotNone(detect.free_disk_gb(service))
 
 
 if __name__ == "__main__":
