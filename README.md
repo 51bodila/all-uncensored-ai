@@ -127,6 +127,17 @@ For agents and scripts:
 
 Global flags: `--json` prints machine-readable output with no colors or questions. `--yes` answers yes for you, but any single download over 20 GB still asks. `--profile <name>` simulates hardware: `laptop-8gb`, `laptop-16gb`, `rtx3060`, `rtx4090`, `mac-16gb`, `mac-32gb` or `mac-64gb`.
 
+## New this month
+
+Pinned because they are new. They have no UGI scores yet, so "Pick for me" does not choose them on its own. Models split into several files run with [llama.cpp](https://github.com/ggml-org/llama.cpp) (`llama-server`), because Ollama cannot download split files.
+
+| Model | What it is | Download (Q4) | Install |
+|---|---|---|---|
+| [Qwen4-35B-A3B Uncensored](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF) by AtomicChat | Qwen 4 (Dec 4, 2026), a 35B model that runs only 3B at a time, with refusals removed. The most downloaded uncensored Qwen 4 build. | 38.6 GB | `llama-server -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M --jinja -c 32768 -ngl 99` |
+| [Qwen4-35B-A3B](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) by Alibaba Qwen | The original from its maker, with its normal refusals. | 35.2 GB | `llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M --jinja -c 32768 -ngl 99` |
+| [Inkling-2-Mini-Uncensored](https://huggingface.co/AtomicChat/Inkling-2-Mini-Uncensored-GGUF) by AtomicChat | Inkling 2 Mini (Nov 2026) with refusals removed. Reads images. Ollama runs Inkling only on Apple Silicon for now; on other computers use llama.cpp. | 16.5 GB | `llama-server -hf AtomicChat/Inkling-2-Mini-Uncensored-GGUF:Q4_K --jinja -c 32768 -ngl 99` |
+| [Inkling-2-Mini](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) by Thinking Machines | The original from its maker, with its normal refusals. Same Ollama note as above. | 16.6 GB | On a Mac: `uai install c-orig-inkling-2-mini` |
+
 ## What your computer can run
 
 Budget is the memory a model may use: the VRAM of a graphics card minus what the screen and open programs already use (measured with nvidia-smi, at least 1 GB on Windows and 0.5 GB on Linux), 75% of RAM on an Apple Silicon Mac and 60% of RAM on a computer without a GPU. A model fits when its file, 1 GB for compute buffers and its chat memory for 8K tokens of context fit in the budget, and the disk has its size plus 5 GB free. Chat memory depends on the architecture, so uai reads it from the model's GGUF header on Hugging Face. uai tries the Q4_K_M quant first, then Q3_K_M, IQ3_M and Q2_K, and it gives the model the largest context (64K, 32K, 16K or 8K) that still fits.
