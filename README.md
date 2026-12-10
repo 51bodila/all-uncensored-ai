@@ -181,7 +181,7 @@ Some uncensored models answer everything and know very little. uai ranks every m
 
 Both scores become percentiles within the list and count equally. "Pick for me" skips models in the bottom 25% on NatInt unless nothing else fits. On a near tie, it prefers a model that can also read images. Unscored models come last.
 
-The list is checked every week: models whose files are gone are dropped and new ones are added. `uai update` brings it to your computer.
+Every Monday a GitHub Action reloads the list and drops models whose files are gone from Hugging Face. New models are added to the list by hand for now. `uai update` brings the newest list to your computer.
 
 <p align="center">
   <picture>
