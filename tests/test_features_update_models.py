@@ -337,5 +337,21 @@ class Reader(unittest.TestCase):
         self.assertEqual(len(normalize(doc)), 5)
 
 
+
+class ClosedSourcePageTests(unittest.TestCase):
+    def test_closed_source_page_links_to_open_gguf_repo(self):
+        doc = {"models": [
+            {"name": "A", "gguf": "mradermacher/A-i1-GGUF", "hf": "https://huggingface.co/darkc0de/A"},
+            {"name": "B", "gguf": "bartowski/B-GGUF", "hf": "https://huggingface.co/org/B"},
+            {"name": "C", "gguf": "gone/C-GGUF", "hf": "https://huggingface.co/org/C"},
+        ]}
+        fixed = um.point_closed_sources_to_gguf(
+            doc, missing=["darkc0de/A", "org/C", "gone/C-GGUF"], ok=["mradermacher/A-i1-GGUF", "bartowski/B-GGUF"])
+        self.assertEqual(fixed, ["darkc0de/A"])
+        self.assertEqual(doc["models"][0]["hf"], "https://huggingface.co/mradermacher/A-i1-GGUF")
+        self.assertEqual(doc["models"][1]["hf"], "https://huggingface.co/org/B")   # source page fine: kept
+        self.assertEqual(doc["models"][2]["hf"], "https://huggingface.co/org/C")   # GGUF gone too: left for the drop step
+
+
 if __name__ == "__main__":
     unittest.main()

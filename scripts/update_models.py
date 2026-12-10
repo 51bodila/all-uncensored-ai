@@ -816,6 +816,24 @@ def finalize(doc, models, stats_date=None):
         page["stats"] = out
 
 
+def point_closed_sources_to_gguf(doc, missing, ok):
+    """A model's source page (hf) can be closed (401/404) while its GGUF repo is still open: the model
+    still installs. Point hf at the open GGUF page instead of the closed one, and stop reporting the
+    source page as missing. Mutates doc. Returns the repos that were fixed."""
+    miss = {r.lower() for r in missing}
+    okl = {r.lower() for r in ok}
+    fixed = set()
+    for m in doc.get("models") or [] if isinstance(doc, dict) else []:
+        if not isinstance(m, dict):
+            continue
+        src = re.sub(r"^https?://huggingface\.co/", "", m.get("hf") or "").strip("/")
+        gguf = (m.get("gguf") or "").strip("/")
+        if src and gguf and src.lower() in miss and gguf.lower() in okl and src.lower() != gguf.lower():
+            m["hf"] = "https://huggingface.co/" + gguf
+            fixed.add(src)
+    return sorted(fixed, key=str.lower)
+
+
 def grow(doc, check_missing, notes, max_new=60, timeout=30, now=None):
     """Refresh scores, add new models, drop missing repos. Mutates doc. Returns (added, dropped, refreshed)."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
@@ -970,6 +988,16 @@ def main(argv=None):
         gh_annotation("error", "%d of %d repos could not be checked (Hugging Face down or rate limited?). "
                                "Nothing written; try again later." % (len(unchecked), len(repos)))
         return 1
+
+    if missing and isinstance(doc, dict):
+        if doc is raw:
+            doc = json.loads(json.dumps(raw))
+        fixed = point_closed_sources_to_gguf(doc, missing, ok)
+        if fixed:
+            log("  %d closed source pages now link to their open GGUF repo" % len(fixed))
+            notes.append("Source page closed, link moved to the GGUF repo: " + ", ".join(fixed))
+            gone = {r.lower() for r in fixed}
+            missing = [r for r in missing if r.lower() not in gone]
 
     out_dir.mkdir(parents=True, exist_ok=True)
     out_bytes = data if doc == raw else dump_json(doc, data)
