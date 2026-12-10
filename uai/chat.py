@@ -31,7 +31,7 @@ def cmd(args, hw, models):
     ui.info("Chatting with %s. Type /bye to leave. You can also open the Ollama app and pick %s."
             % (model, model))
     try:
-        return subprocess.call([ollama.exe(), "run", name])
+        return ui.run_interactive([ollama.exe(), "run", name])
     except KeyboardInterrupt:
         return 0
     except (OSError, subprocess.SubprocessError) as e:

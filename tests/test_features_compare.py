@@ -131,5 +131,22 @@ class ChatTests(FeatureTest):
         call.assert_not_called()
 
 
+@unittest.skipIf(os.name == "nt", "SIGINT to the process group is a macOS/Linux behavior")
+class CtrlCTests(unittest.TestCase):
+    """Ctrl+C in `ollama run` stops the current answer; it must not end `uai chat` on macOS/Linux."""
+
+    def test_ctrl_c_reaches_child_and_does_not_kill_it(self):
+        import signal
+        from uai import ui
+        # The child plays the terminal: it sends SIGINT to its parent (as Ctrl+C does to the whole
+        # foreground group), then reports whether its own SIGINT is still live (not SIG_IGN).
+        child = ("import os, signal, time; os.kill(os.getppid(), signal.SIGINT); time.sleep(0.3); "
+                 "raise SystemExit(7 if signal.getsignal(signal.SIGINT) is signal.SIG_IGN else 3)")
+        before = signal.getsignal(signal.SIGINT)
+        code = ui.run_interactive([sys.executable, "-c", child])
+        self.assertEqual(code, 3)  # the child finished on its own and could still get Ctrl+C
+        self.assertIs(signal.getsignal(signal.SIGINT), before)
+
+
 if __name__ == "__main__":
     unittest.main()

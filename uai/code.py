@@ -138,7 +138,7 @@ def cmd(args, hw, models):
         ui.warn(w)
     ui.info("Starting: %s" % shown)
     try:
-        return subprocess.call(argv)
+        return ui.run_interactive(argv)
     except KeyboardInterrupt:
         return 0
     except (OSError, subprocess.SubprocessError) as e:

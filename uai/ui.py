@@ -311,6 +311,27 @@ def stdout_to_stderr(enabled=True):
                 os.close(saved)
 
 
+def run_interactive(argv):
+    """Run a program that owns the terminal (ollama run, ollama launch) and return its exit code.
+
+    On macOS and Linux Ctrl+C sends SIGINT to us and to the child. `ollama run` uses Ctrl+C to stop
+    the current answer and keeps the chat open, but Python would raise KeyboardInterrupt and
+    subprocess.call() would kill the child. So while it runs we catch SIGINT and do nothing. A Python
+    handler (unlike SIG_IGN) is reset in the child, so the child still gets Ctrl+C normally.
+    """
+    import signal
+    import subprocess
+    try:
+        old = signal.signal(signal.SIGINT, lambda signum, frame: None)
+    except (ValueError, OSError, AttributeError):  # not the main thread
+        old = None
+    try:
+        return subprocess.call(argv)
+    finally:
+        if old is not None:
+            signal.signal(signal.SIGINT, old)
+
+
 def open_url(url):
     """Try to open a link in the browser. Never fails, never opens a text browser over the terminal."""
     if sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
