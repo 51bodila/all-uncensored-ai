@@ -132,7 +132,7 @@ Done. Your private AI is ready.
 - Never touch antivirus, firewall, or other security settings.
 - Never delete or change the person's other Ollama models or files. Removing is only `uai remove`, which removes only
   what uai installed and asks before each item.
-- Keep Ollama on 127.0.0.1. Never set `OLLAMA_HOST` to `0.0.0.0` or open ports to the network.
+- Keep Ollama on 127.0.0.1. Never set `OLLAMA_HOST` to `0.0.0.0` or open ports to the network. The only public link is `uai grokbot`, and only after the person asked for it: it reaches the key-protected bridge, never Ollama.
 - If a command fails, tell the person what happened in one or two plain sentences, show the tool's own message,
   and stop or offer the next step the tool suggests. Do not improvise around these rules.
 - Plain, short language. The person may have never used a terminal.
@@ -148,3 +148,4 @@ Done. Your private AI is ready.
 - `uai phone ["<phone model or RAM in GB>"]`: the best model for a phone, with the exact Hugging Face repo and file plus 4 PocketPal AI steps.
 - `uai remove`: removes only what uai installed (my-ai, models it pulled, Ollama if uai installed it), asking before each item.
 - `uai chat`: same as `ollama run my-ai`.
+- `uai grokbot`: only when the person asks to connect GrokBot. Follow [GROKBOT.md](GROKBOT.md). It starts a bridge on 127.0.0.1 and a Cloudflare link protected by a key. Never print the key (`uai grokbot key` copies it to the clipboard), and turn on `autostart` only if the person asks.

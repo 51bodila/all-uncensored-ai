@@ -61,6 +61,10 @@ This needs Python 3.9 or newer and nothing else. On Windows, run `python uai.py`
 
 No computer needed. [PHONE.md](PHONE.md) has the best uncensored model for every iPhone and Android by RAM, with the exact file and 4 steps in the free PocketPal AI app. It also has a prompt you can paste into the ChatGPT, Claude or Gemini app to get the right file for your phone.
 
+## Connect GrokBot
+
+GrokBot can send tasks to your own model and get the answers back. `uai grokbot` starts a small bridge on your computer and a private Cloudflare link to it, protected by a key. The bridge only returns text from your model: it never runs commands and reads files only from an "Uncensored Brain" folder on your Desktop. [GROKBOT.md](GROKBOT.md) has one prompt to paste into GrokBot that sets it all up, and the 4 checks `uai grokbot doctor` runs.
+
 ## How it works
 
 1. It reads your GPU, memory and free disk space.
@@ -108,6 +112,7 @@ It works offline after setup. On a phone, follow [PHONE.md](PHONE.md) instead.
 | `uai me ["<fact>"]` | Saves a fact about you that the model knows in every chat. `--show` lists your facts and `--clear` deletes them. |
 | `uai phone ["<phone or RAM in GB>"]` | Finds the best uncensored model for your phone and prints the exact file plus 4 steps to run it in PocketPal AI. |
 | `uai remove` | Removes only what uai installed and asks before each item. |
+| `uai grokbot` | Lets GrokBot ask your model through a private link with a key. `stop`, `status`, `doctor`, `key`, `skill` and `autostart on` are in [GROKBOT.md](GROKBOT.md). |
 
 For agents and scripts:
 

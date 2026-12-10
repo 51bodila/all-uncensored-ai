@@ -16,7 +16,7 @@ from uai import models as models_mod
 # command -> module in uai/
 FEATURES = {
     "chat": "chat", "compare": "compare", "test": "refusal", "update": "update",
-    "code": "code", "me": "me", "phone": "phone", "remove": "remove",
+    "code": "code", "me": "me", "phone": "phone", "remove": "remove", "grokbot": "grokbot",
 }
 # commands that should say so when the list is only sample data
 WARN_SAMPLE = {None, "list", "pick", "fit", "install", "phone", "compare", "test"}
@@ -37,6 +37,7 @@ HELP = {
     "me": "facts my-ai should know about you (--show, --clear)",
     "phone": "the best model for a phone, with PocketPal AI steps",
     "remove": "remove only what uai installed",
+    "grokbot": "let GrokBot ask my-ai through a private link with a key (start, stop, status, doctor, key, skill)",
 }
 
 
