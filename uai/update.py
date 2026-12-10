@@ -184,13 +184,16 @@ def diff(cur_model, cur_ref, best, ranked):
 
 
 def plan(st, items, hw):
+    cur_m, cur_ref = installed_model(st, items)
+    # compare with the same kind: an original with originals, an uncensored model with uncensored ones
+    kind = getattr(cur_m, "kind", None) or "uncensored"
     try:
-        ranked = fit.rank(items, hw, device="computer")
+        ranked = fit.rank(items, hw, device="computer", kind=kind)
+        picked = fit.pick(items, hw, kind=kind) or {}
     except TypeError:
         ranked = fit.rank(items, hw)
-    picked = fit.pick(items, hw) or {}
+        picked = fit.pick(items, hw) or {}
     best = entry_parts(picked.get("pick") if isinstance(picked, dict) else picked, hw)
-    cur_m, cur_ref = installed_model(st, items)
     return diff(cur_m, cur_ref, best, ranked)
 
 

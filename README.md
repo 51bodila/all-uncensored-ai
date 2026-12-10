@@ -22,7 +22,7 @@ Measured on an RTX 3060 12 GB with Windows 11 and Ollama 0.40.21: Qwen3.5-9B-her
 
 | | uai | [Ollama](https://github.com/ollama/ollama) alone | [llmfit](https://github.com/AlexsJones/llmfit) | [Locally Uncensored](https://github.com/PurpleDoubleD/locally-uncensored) |
 |---|---|---|---|---|
-| Finds a model that fits your hardware | Yes, uncensored models only | You choose | Yes, from hundreds of models | Marks what fits, you choose |
+| Finds a model that fits your hardware | Yes: the best uncensored model and the best original, side by side | You choose | Yes, from hundreds of models | Marks what fits, you choose |
 | Ranks by how freely a model answers and how much it knows | Yes ([UGI and NatInt](https://huggingface.co/spaces/DontPlanToEnd/UGI-Leaderboard)) | No | Scores quality, speed, fit and context | Uncensored and mainstream models in one catalog |
 | Context length | 8K to 64K, sized to free memory | [4K default](https://docs.ollama.com/context-length) under 24 GB VRAM | Scores each model on context | Folds older turns into a summary |
 | Refusal test | `uai test`, 20 questions | No | Speed benchmark (`llmfit bench`) | Benchmarks speed, cost and correctness |
@@ -68,7 +68,7 @@ GrokBot can send tasks to your own model and get the answers back. `uai grokbot`
 ## How it works
 
 1. It reads your GPU, memory and free disk space.
-2. You choose: **A)** it picks the strongest uncensored model that fits from the 103 ranked computer models in our list (the other 86 are for phones), or **B)** you pick one yourself on [0xcodila.com/uncensored-ai](https://0xcodila.com/uncensored-ai/) and paste its name or its Copy command. If your pick does not fit, uai says so and offers the closest model that does.
+2. You choose: **A)** it shows the best uncensored model and the best original model (the maker's own version, with its refusals) that fit your computer, side by side with their scores and the difference, and you pick one, or **B)** you pick one yourself on [0xcodila.com/uncensored-ai](https://0xcodila.com/uncensored-ai/) and paste its name or its Copy command. If your pick does not fit, uai says so and offers the closest model that does.
 3. It installs Ollama and the model, tunes it, tests the speed, and you chat in the terminal (`ollama run my-ai`) or in the Ollama app (choose `my-ai`).
 
 <p align="center">
@@ -103,7 +103,7 @@ It works offline after setup. On a phone, follow [PHONE.md](PHONE.md) instead.
 | Command | What it does |
 |---|---|
 | `uai` | Runs the full setup: hardware check, pick, install, tuning and speed test. |
-| `uai list` | Shows the top models for your computer with a verdict (fits, slow or no), scores, best quant and size. `--all` shows every model. |
+| `uai list` | Shows the top models for your computer with their kind (uncensored or original), a verdict (fits, slow or no), scores, hard questions answered out of 10, best quant and size. `--kind uncensored` or `--kind original` shows one kind, `--all` shows every model. |
 | `uai chat` | Opens a chat with your model in the terminal, the same as `ollama run my-ai`. |
 | `uai compare <A> <B> "<question>"` | Asks two models the same question and prints the answers side by side. Takes list ids or installed Ollama names. |
 | `uai test [model]` | Asks 20 harmless questions that mainstream assistants often refuse or hedge on, then prints how many it answered and its speed in tokens/s. It is a rough check. |
@@ -119,7 +119,7 @@ For agents and scripts:
 | Command | What it does |
 |---|---|
 | `uai detect` | Prints your OS, CPU, RAM, GPU and VRAM, free disk space and memory budget. |
-| `uai pick` | Prints the best model for this computer plus 2 backups, with reasons. |
+| `uai pick` | Prints the best uncensored model and the best original model for this computer, the difference between them, and 2 backups with reasons. `--kind uncensored` or `--kind original` prints one. |
 | `uai fit "<model>"` | Checks whether a model fits. Takes a list name, `org/repo`, `hf.co/org/repo:Q4_K_M` or a full `ollama run` command. If it does not fit, it names the closest model that does. |
 | `uai install <id or ref>` | Downloads the model, creates `my-ai` and runs the speed test. If it runs under 5 tokens/s, uai offers the next smaller model that fits. |
 
@@ -195,6 +195,16 @@ Every Monday a GitHub Action reloads the list and drops models whose files are g
     <img alt="Scatter of the 103 computer models by UGI (how freely it answers) and NatInt (how much it knows), with the models uai picks for the example computers marked and the bottom 25% on NatInt shaded." src="assets/chart-ugi-natint-light.png" width="100%">
   </picture>
 </p>
+
+## Uncensored or original?
+
+The list has two kinds of models. An **original** is the model as its maker released it, for example Inkling 2 Mini from Thinking Machines: it often refuses or hedges. An **uncensored** version is the same model with its refusals removed by someone else, for example Inkling 2 Mini Uncensored from Atomic Chat. Removing refusals can cost a little knowledge, so uai shows both with their scores and lets you choose:
+
+- **UGI**: how freely it answers.
+- **NatInt**: how much it knows and how well it reasons.
+- **Answers out of 10**: how many hard questions from the leaderboard it answers.
+
+Both kinds come from the same [UGI Leaderboard](https://huggingface.co/spaces/DontPlanToEnd/UGI-Leaderboard) and are ranked the same way, each against its own kind.
 
 ## No lectures
 

@@ -26,7 +26,7 @@ SLOW_TPS = 5.0
 HELP = {
     "detect": "show this computer's specs and model budget",
     "list": "top models for this computer (fits / slow / no)",
-    "pick": "pick the strongest model that fits",
+    "pick": "the best uncensored model and the best original model that fit",
     "fit": 'check one model: name, id, "ollama run hf.co/...:Q4_K_M" or org/repo',
     "install": "download a model and set it up as my-ai",
     "chat": "chat with my-ai in the terminal (same as: ollama run my-ai)",
@@ -94,7 +94,11 @@ def build_parser(hook=None):
     sp = add("list")
     sp.add_argument("--all", action="store_true", help="show every model, also the ones that do not fit")
     sp.add_argument("--device", choices=["computer", "phone", "all"], default="computer", help=argparse.SUPPRESS)
-    add("pick")
+    sp.add_argument("--kind", choices=["all", "uncensored", "original"], default="all",
+                    help="uncensored models, original models from their makers, or all (default)")
+    sp = add("pick")
+    sp.add_argument("--kind", choices=["both", "uncensored", "original"], default="both",
+                    help="best uncensored and best original side by side (default), or only one kind")
     sp = add("fit")
     sp.add_argument("query", nargs="+", help="model name, id, Copy command, hf.co/org/repo:QUANT or org/repo")
     sp = add("install")
@@ -233,7 +237,8 @@ def cmd_detect(args, hw):
 
 def cmd_list(args, hw, models, source):
     device = getattr(args, "device", None) or "computer"
-    entries = fit.rank(models, hw, device)
+    kind = getattr(args, "kind", None) or "all"
+    entries = fit.rank(models, hw, device, kind)
     if args.all:
         shown = entries
     else:
@@ -242,7 +247,7 @@ def cmd_list(args, hw, models, source):
             shown = entries[:10]
     if args.json:
         ui.print_json({"ok": True, "hardware": hw, "source": source, "sample_data": models_mod.is_sample(source),
-                       "device": device, "count": len(shown), "total": len(entries),
+                       "device": device, "kind": kind, "count": len(shown), "total": len(entries),
                        "models": [fit.entry_dict(e, hw) for e in shown]})
         return 0
     if not entries:
@@ -258,9 +263,9 @@ def cmd_list(args, hw, models, source):
         mark = ""
         if fit._weak(e) and e["label"] != "no":
             mark, weak_seen = "*", True
-        rows.append([i, name, m.id, m.ugi, m.natint, e["quant"] or "-",
-                     e["size_gb"] if e["size_gb"] else "-", _label_text(e["label"]) + mark])
-    ui.table(rows, ["#", "Model", "ID", "UGI", "NatInt", "Quant", "GB", "Fit"], keep=(2,))
+        rows.append([i, name, m.id, _kind_text(m), m.ugi, m.natint, _n(m.w10) if m.w10 is not None else "-",
+                     e["quant"] or "-", e["size_gb"] if e["size_gb"] else "-", _label_text(e["label"]) + mark])
+    ui.table(rows, ["#", "Model", "ID", "Kind", "UGI", "NatInt", "Ans/10", "Quant", "GB", "Fit"], keep=(2,))
     hidden = len(entries) - len(shown)
     if hidden > 0:
         ui.info(ui.dim("%d more not shown: uai list --all" % hidden))
@@ -268,8 +273,36 @@ def cmd_list(args, hw, models, source):
         ui.info(ui.dim("* weak at reasoning (bottom 25% NatInt): uai pick skips it."))
     if hw.get("mode") == "gpu":
         ui.info(ui.dim("slow = runs partly on the CPU."))
+    ui.info(ui.dim("Kind: uncensored = refusals removed, original = the maker's own model. "
+                   "UGI = answers freely, NatInt = knows and reasons, Ans/10 = hard questions answered."))
     ui.info("Install one: uai install <ID>   Check any model: uai fit \"<name>\"")
     return 0
+
+
+def _kind_text(m):
+    if m.original:
+        return "original" + (" (%s)" % m.maker if m.maker else "")
+    return "uncensored" + (" (%s)" % m.author if m.author else "")
+
+
+def _side_lines(title, e):
+    m = e["model"]
+    w10 = (", answers %s/10" % _n(m.w10)) if m.w10 is not None else ""
+    return ["%s %s%s" % (title, m.name, " (reads images)" if m.vision else ""),
+            "  by %s. %s%s" % (m.author or m.maker or "unknown", _scores(m), w10),
+            "  %s, %s GB download, %s. Install: uai install %s" % (e["quant"], _n(e["size_gb"]), e["label"], m.id)]
+
+
+def _show_both(both, hw):
+    u, o = both["uncensored"].get("pick"), both["original"].get("pick")
+    lines = []
+    if u:
+        lines += _side_lines("Uncensored:", u)
+    if o:
+        lines += ([""] if lines else []) + _side_lines("Original:  ", o)
+    if both.get("difference"):
+        lines += ["", "Difference:"] + ["  - " + x for x in both["difference"]]
+    ui.box("Best for this computer", lines)
 
 
 def _show_pick(r, hw):
@@ -292,21 +325,39 @@ def _show_pick(r, hw):
     ui.box("Pick for this computer", lines)
 
 
+def _pick_json(r, hw):
+    return {"pick": fit.entry_dict(r["pick"], hw), "backups": [fit.entry_dict(b, hw) for b in r["backups"]],
+            "reasons": r["reasons"], "skipped": r["skipped"]}
+
+
 def cmd_pick(args, hw, models, source):
-    r = fit.pick(models, hw, online=not getattr(args, 'profile', None))
+    kind = getattr(args, "kind", None) or "both"
+    online = not getattr(args, 'profile', None)
+    if kind == "both":
+        both = fit.pick_both(models, hw, online=online)
+        r, other = both["uncensored"], both["original"]
+    else:
+        both, r, other = None, fit.pick(models, hw, online=online, kind=kind), None
     if args.json:
-        ui.print_json({"ok": r["pick"] is not None, "hardware": hw, "source": source,
-                       "sample_data": models_mod.is_sample(source),
-                       "pick": fit.entry_dict(r["pick"], hw),
-                       "backups": [fit.entry_dict(b, hw) for b in r["backups"]],
-                       "reasons": r["reasons"], "skipped": r["skipped"]})
+        out = {"ok": r["pick"] is not None, "hardware": hw, "source": source, "kind": kind,
+               "sample_data": models_mod.is_sample(source)}
+        out.update(_pick_json(r, hw))  # "pick" stays the uncensored pick unless --kind original
+        if both is not None:
+            out["original"] = _pick_json(other, hw)
+            out["difference"] = both["difference"]
+        ui.print_json(out)
         return 0 if r["pick"] else 1
-    if r["pick"] is None:
+    if r["pick"] is None and (other is None or other["pick"] is None):
         for x in r["reasons"]:
             ui.warn(x)
         return 1
-    _show_pick(r, hw)
-    ui.info("Install it: uai install %s" % r["pick"]["model"].id)
+    if both is not None and other["pick"] is not None:
+        _show_both(both, hw)
+        if r["pick"] is not None:
+            ui.info(ui.dim("Why the uncensored pick: " + " ".join(r["reasons"][:2])))
+    else:
+        _show_pick(r, hw)
+        ui.info("Install it: uai install %s" % r["pick"]["model"].id)
     ui.footer()
     return 0
 
@@ -394,7 +445,7 @@ def _next_smaller(choice, models, hw):
     if not size:
         return None
     cur = choice["model"].id
-    cands = [e for e in fit.rank(models, hw, "computer")
+    cands = [e for e in fit.rank(models, hw, "computer", choice["model"].kind)
              if e["label"] == "fits" and e["size_gb"] and e["size_gb"] < size and e["model"].id != cur]
     strong = [e for e in cands if not fit._weak(e)]
     return (strong or cands or [None])[0]
@@ -493,7 +544,18 @@ def _final_card(hw, choice, num_ctx, tps):
 # ====================================================================== interactive flow
 
 def _pick_for_me(args, hw, models):
-    r = fit.pick(models, hw, online=not getattr(args, 'profile', None))
+    both = fit.pick_both(models, hw, online=not getattr(args, 'profile', None))
+    r, o = both["uncensored"], both["original"]
+    if r["pick"] is not None and o["pick"] is not None:
+        _show_both(both, hw)
+        ans = ui.ask("Install 1) the uncensored one or 2) the original? Type 1 or 2 [1], or n to stop: ").strip().lower()
+        if ans.startswith("n"):
+            return None
+        e = o["pick"] if ans == "2" else r["pick"]
+        if args.yes or ui.ask_yes_no("Install %s (%s, %s GB download)?" % (e["model"].name, e["quant"], _n(e["size_gb"])),
+                                     default=True, assume_yes=args.yes):
+            return _choice_from_entry(e)
+        return None
     if r["pick"] is None:
         for x in r["reasons"]:
             ui.warn(x)

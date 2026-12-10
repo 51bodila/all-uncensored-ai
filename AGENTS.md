@@ -59,7 +59,7 @@ Ask this, in your own short words:
 uai pick --json
 ```
 
-Tell the person the pick in 2 or 3 lines: model name, why (scores), quant, download size. Mention the 2 backups in one line.
+The JSON has two picks: `pick` is the best **uncensored** model and `original.pick` is the best **original** model (the maker's own version, which refuses more). Show both, 2 lines each: name, who made it (`author` or `maker`), UGI, NatInt, answers out of 10 (`w10`), quant and download size. Then show the `difference` lines as they are and ask: "Install the uncensored one or the original?" (uncensored is the default). If `original.pick` is null, show only the uncensored pick. Mention the 2 backups in one line.
 
 **B) I'll choose myself**
 
@@ -139,7 +139,7 @@ Done. Your private AI is ready.
 
 ## Other commands (one line each)
 
-- `uai list --json`: top models for this computer with fits / slow / no, scores, best quant and size (`--all` for every model).
+- `uai list --json`: top models for this computer with kind (uncensored or original), fits / slow / no, scores, answers out of 10, best quant and size (`--kind uncensored|original`, `--all` for every model).
 - `uai compare <A> <B> "<question>"`: two models (list ids or installed Ollama names) answer the same question side by side.
 - `uai test [model]`: 20 harmless questions that mainstream assistants often refuse; prints X/20 answered and tokens/s. A rough check only.
 - `uai update`: gets the newest model list and says if a stronger model for this computer came out, then offers to switch.

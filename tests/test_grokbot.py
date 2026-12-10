@@ -122,11 +122,14 @@ class FakeOllama(BaseHTTPRequestHandler):
         self.server.last = data
         self.send_response(200)
         self.end_headers()
-        for word in ("Hello", " there"):
-            self.wfile.write((json.dumps({"message": {"content": word}, "done": False}) + "\n").encode())
-            self.wfile.flush()
-            time.sleep(0.3)
-        self.wfile.write((json.dumps({"done": True, "eval_count": 2, "eval_duration": 5e8}) + "\n").encode())
+        try:
+            for word in ("Hello", " there"):
+                self.wfile.write((json.dumps({"message": {"content": word}, "done": False}) + "\n").encode())
+                self.wfile.flush()
+                time.sleep(0.3)
+            self.wfile.write((json.dumps({"done": True, "eval_count": 2, "eval_duration": 5e8}) + "\n").encode())
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the client stopped reading at its time limit
 
 
 class AskModelTests(unittest.TestCase):

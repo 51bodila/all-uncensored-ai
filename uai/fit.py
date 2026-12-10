@@ -176,15 +176,24 @@ def _order(entries):
     return scored + unscored
 
 
-def rank(models, hw, device="computer"):
+KINDS = ("uncensored", "original")
+
+
+def rank(models, hw, device="computer", kind="uncensored"):
     """All models of one device, best first: fits, then slow, then no; each by composite.
 
     Each entry: {model, quant, size_gb, label, composite, ugi_pct, natint_pct}.
-    device=None or "all" ranks every model together.
+    device=None or "all" ranks every model together. kind: "uncensored" (default), "original"
+    (the makers' own models) or None/"all" for both. Percentiles are taken within each kind, so an
+    uncensored model is compared with other uncensored models and an original with other originals.
     """
-    pool = [m for m in models if device in (None, "all") or m.device == device]
-    pu = _percentiles([m.ugi for m in pool])
-    pn = _percentiles([m.natint for m in pool])
+    pool = [m for m in models if (device in (None, "all") or m.device == device)
+            and (kind in (None, "all") or m.kind == kind)]
+    pu, pn = [None] * len(pool), [None] * len(pool)
+    for k in KINDS:
+        idx = [i for i, m in enumerate(pool) if m.kind == k]
+        for i, u, n in zip(idx, _percentiles([pool[i].ugi for i in idx]), _percentiles([pool[i].natint for i in idx])):
+            pu[i], pn[i] = u, n
     entries = []
     for m, u, n in zip(pool, pu, pn):
         quant, size, label = best_quant(m, hw)
@@ -209,12 +218,12 @@ def _beats(pct):
     return int(round((pct or 0) * 100))
 
 
-def prefetch_kv(models, hw, limit=PREFETCH):
+def prefetch_kv(models, hw, limit=PREFETCH, kind="uncensored"):
     """Read the real chat memory of the strongest models whose file fits, from their GGUF headers
     on Hugging Face (in parallel, cached in ~/.uncensored-ai/kv.json)."""
     budget = float(hw.get("budget_gb") or 0)
     todo = []
-    for e in rank(models, hw, "computer"):
+    for e in rank(models, hw, "computer", kind):
         m = e["model"]
         if not m.hf_repo or e["composite"] is None:
             continue
@@ -232,26 +241,27 @@ def prefetch_kv(models, hw, limit=PREFETCH):
     return sum(1 for f in found if f)
 
 
-def pick(models, hw, online=False):
+def pick(models, hw, online=False, kind="uncensored"):
     """{'pick': entry|None, 'backups': [entry, entry], 'reasons': [str], 'skipped': [model ids]}.
 
     online=True first reads the real chat memory of the top models from Hugging Face (prefetch_kv),
-    so the pick and its context fit fully in memory."""
+    so the pick and its context fit fully in memory. kind="original" picks among the makers' own models."""
     if online:
         # Read the real chat memory of the strongest candidates. A real value can drop a model,
         # so repeat until the top 3 that fit are all checked (or nothing more can be read).
         for _ in range(8):
-            top = [e for e in rank(models, hw, "computer") if e["label"] == "fits"][:3]
-            if all(kv.is_known(e["model"], e["quant"]) for e in top) or not prefetch_kv(models, hw):
+            top = [e for e in rank(models, hw, "computer", kind) if e["label"] == "fits"][:3]
+            if all(kv.is_known(e["model"], e["quant"]) for e in top) or not prefetch_kv(models, hw, kind=kind):
                 break
-    entries = rank(models, hw, "computer")
+    entries = rank(models, hw, "computer", kind)
     pool = [e for e in entries if e["label"] == "fits"]
     slow_only = False
     if not pool:
         pool = [e for e in entries if e["label"] == "slow"]
         slow_only = bool(pool)
     if not pool:
-        reasons = ["Nothing in the list fits this computer."]
+        reasons = ["Nothing in the list fits this computer." if entries else
+                   ("The list has no %s models yet." % ("original" if kind == "original" else "uncensored"))]
         sizes = [smallest(e["model"]) for e in entries if smallest(e["model"])]
         if sizes:
             reasons.append("The smallest model needs about %s GB of memory, your budget is %s GB."
@@ -269,6 +279,40 @@ def pick(models, hw, online=False):
     skipped = [e for e in weak if top in strong and e["composite"] > top["composite"]]
     reasons = _pick_reasons(top, hw, scored, skipped, slow_only)
     return {"pick": top, "backups": backups, "reasons": reasons, "skipped": [e["model"].id for e in skipped]}
+
+
+def pick_both(models, hw, online=False):
+    """The best uncensored model and the best original (the maker's own) that fit, side by side.
+
+    {'uncensored': pick(...), 'original': pick(...), 'difference': [str]}"""
+    u = pick(models, hw, online, "uncensored")
+    o = pick(models, hw, online, "original")
+    return {"uncensored": u, "original": o, "difference": difference(u.get("pick"), o.get("pick"))}
+
+
+def difference(u_entry, o_entry):
+    """Plain lines on how the two picks differ, from their real scores only."""
+    if not u_entry or not o_entry:
+        return []
+    u, o = u_entry["model"], o_entry["model"]
+    out = []
+    if u.w10 is not None and o.w10 is not None:
+        out.append("Hard questions answered: uncensored %s of 10, original %s of 10." % (_n(u.w10), _n(o.w10)))
+    if u.ugi is not None and o.ugi is not None:
+        better = "uncensored" if u.ugi > o.ugi else "original"
+        out.append("Answers freely (UGI): uncensored %s, original %s, so the %s one holds back less."
+                   % (_n(u.ugi), _n(o.ugi), better) if u.ugi != o.ugi else "Answers freely (UGI): both %s." % _n(u.ugi))
+    if u.natint is not None and o.natint is not None:
+        if u.natint == o.natint:
+            out.append("Knows and reasons (NatInt): both %s." % _n(u.natint))
+        else:
+            better = "uncensored" if u.natint > o.natint else "original"
+            out.append("Knows and reasons (NatInt): uncensored %s, original %s, so the %s one is a bit sharper."
+                       % (_n(u.natint), _n(o.natint), better))
+    if u.base and o.base and u.base == o.base:
+        out.append("Both are %s: the uncensored one is the same model with its refusals removed%s."
+                   % (u.base, (" by " + u.author) if u.author else ""))
+    return out
 
 
 def _pick_reasons(top, hw, scored, skipped, slow_only):
@@ -364,7 +408,8 @@ def hf_lookup(repo, timeout=HF_TIMEOUT):
 
 def closest_fit(model, models, hw):
     """Best fitting computer model, same family first. None if nothing fits."""
-    fitting = [e for e in rank(models, hw, "computer") if e["label"] == "fits"
+    kind = model.kind if model is not None else "uncensored"
+    fitting = [e for e in rank(models, hw, "computer", kind) if e["label"] == "fits"
                and (model is None or e["model"].id != model.id)]
     if not fitting:
         return None
@@ -372,7 +417,7 @@ def closest_fit(model, models, hw):
     same = [e for e in fitting if fam and (e["model"].family or "").lower() == fam and not _weak(e)]
     if same:
         return same[0]
-    p = pick(models, hw)["pick"]
+    p = pick(models, hw, kind=kind)["pick"]
     if p is not None and p["label"] == "fits" and (model is None or p["model"].id != model.id):
         return p
     return fitting[0]

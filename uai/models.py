@@ -35,6 +35,16 @@ class Model:
     notes: str = ""
     files: Dict[str, str] = field(default_factory=dict)     # {"Q4_K_M": "x.Q4_K_M.gguf"} when known
     tags: List[str] = field(default_factory=list)
+    kind: str = "uncensored"          # "uncensored" | "original" (the maker's own model, with its refusals)
+    maker: str = ""                   # who made the original model (Google, Alibaba Qwen, ...)
+    author: str = ""                  # who uploaded this build (for uncensored ones: who removed the refusals)
+    base: str = ""                    # same string on an original and on its uncensored versions
+    pair: str = ""                    # on an uncensored model: id of its original in the list
+    w10: Optional[float] = None       # UGI Leaderboard: how many of 10 hard questions it answers
+
+    @property
+    def original(self):
+        return self.kind == "original"
 
     def ref(self, quant=None):
         """Ollama ref: hf.co/<repo>:<QUANT> (empty string without a repo)."""
@@ -119,7 +129,7 @@ K_REPO = ("ggufrepo", "gguf", "hfrepo", "repo", "repoid", "hf", "huggingface", "
           "hfurl", "huggingfaceurl", "url", "link", "href")
 K_CMD = ("cmd", "command", "ollama", "ollamacmd", "ollamacommand", "ollamarun", "run", "copy",
          "copycommand", "copycmd", "pull", "install")
-K_DEVICE = ("device", "platform", "target", "category", "section", "type", "kind", "group", "for")
+K_DEVICE = ("device", "platform", "target", "category", "section", "type", "group", "for")
 K_PARAMS = ("paramsb", "params", "parameters", "parametersb", "paramcount", "nparams", "billions",
             "sizeb", "b")
 K_UGI = ("ugi", "ugiscore", "ugitotal", "ugiavg", "uncensored", "uncensoredscore", "scoresugi",
@@ -520,7 +530,19 @@ def _to_model(item, hint):
         notes=_str(_get(f, K_NOTES)),
         files=files,
         tags=tags,
+        kind=_kind(f.get("kind")),
+        maker=_str(f.get("maker")),
+        author=_str(f.get("author")),
+        base=_str(f.get("base")),
+        pair=_str(f.get("pair")),
+        w10=_num(f.get("w10")),
     )
+
+
+def _kind(v):
+    """'original' for the maker's own model, else 'uncensored' (the default for every older list)."""
+    word = _str(v).lower()
+    return "original" if word in ("original", "official", "censored", "stock", "base") else "uncensored"
 
 
 def normalize(raw):
