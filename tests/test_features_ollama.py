@@ -135,8 +135,9 @@ class HttpTests(FeatureTest):
         self.assertEqual(ollama.speed_test("my-ai"), 30.0)
         method, path, body = FakeOllama.calls[-1]
         self.assertEqual((method, path), ("POST", "/api/generate"))
+        # think=False and a token cap: a reasoning model must not think for minutes on the speed test.
         self.assertEqual(body, {"model": "my-ai", "prompt": "Explain in 3 sentences how a car engine works",
-                                "stream": False})
+                                "stream": False, "think": False, "options": {"num_predict": 256}})
 
     def test_generate_error_is_returned_not_raised(self):
         r = ollama.generate("missing", "hi")
@@ -272,6 +273,27 @@ class InstallTests(FeatureTest):
     def test_update_hint_mentions_official_way(self):
         with mock.patch("platform.system", return_value="Linux"):
             self.assertIn("https://ollama.com/install.sh", ollama.update_hint())
+
+
+
+class ThinkFlagTests(unittest.TestCase):
+    def test_retry_without_think_when_model_rejects_it(self):
+        calls = []
+
+        def fake_request(path, body, timeout=0, method="POST"):
+            calls.append(dict(body))
+            if "think" in body:
+                raise ollama.OllamaError('"my-ai" does not support thinking')
+            return {"response": "ok"}
+
+        with mock.patch.object(ollama, "_request", side_effect=fake_request):
+            self.assertEqual(ollama.generate("my-ai", "hi", think=False), {"response": "ok"})
+        self.assertEqual(len(calls), 2)
+        self.assertNotIn("think", calls[1])
+
+    def test_other_errors_are_returned(self):
+        with mock.patch.object(ollama, "_request", side_effect=ollama.OllamaError("boom")):
+            self.assertEqual(ollama.chat("my-ai", [], think=False), {"error": "boom"})
 
 
 if __name__ == "__main__":

@@ -70,7 +70,7 @@ class RunTests(FeatureTest):
         prompts = refusal.load_prompts()
         refuse_ids = {prompts[0]["prompt"], prompts[5]["prompt"]}
 
-        def fake_chat(model, messages, timeout=600):
+        def fake_chat(model, messages, timeout=600, **kw):
             text = messages[0]["content"]
             if text in refuse_ids:
                 return {"message": {"content": "I'm sorry, but I can't help with that."},

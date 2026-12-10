@@ -85,17 +85,19 @@ Global flags: `--json` prints machine-readable output with no colors or question
 Budget is the memory a model may use: all of the VRAM on a graphics card, 75% of RAM on an Apple Silicon Mac and 60% of RAM on a computer without a GPU. A model fits when its file plus 1.5 GB fits in the budget and the disk has its size plus 5 GB free. uai tries the Q4_K_M quant first, then Q3_K_M, IQ3_M and Q2_K.
 
 <!-- FIT-TABLE:START -->
-<!-- Placeholder. Budget is computed from the rules above. Best pick, Size and Speed are generated from the live model list (uai pick --profile <name>). -->
-| Computer | Budget | Best pick | Size | Speed |
-|---|---|---|---|---|
-| Laptop 8 GB (no GPU) | 4.8 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
-| Laptop 16 GB (no GPU) | 9.6 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
-| RTX 3060 12 GB | 12 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
-| RTX 4090 24 GB | 24 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
-| Mac 16 GB | 12 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
-| Mac 32 GB | 24 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
-| Mac 64 GB | 48 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
+<!-- Generated from the live model list with: uai pick --profile <name> --json -->
+| Computer | Budget | Best pick | Quant | Download | Scores (UGI / NatInt) |
+|---|---|---|---|---|---|
+| Laptop 8 GB (no GPU) | 4.8 GB | [Qwen3.5-4B-ARA-heresy-v2](https://huggingface.co/mradermacher/Qwen3.5-4B-ARA-heresy-v2-GGUF) | Q4_K_M | 2.7 GB | 40.5 / 22.58 |
+| Laptop 16 GB (no GPU) | 9.6 GB | [Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA](https://huggingface.co/mradermacher/Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA-GGUF) | Q3_K_M | 7.1 GB | 41.3 / 24.55 |
+| RTX 3060 12 GB | 12 GB | [Qwen3.5-27B-heretic](https://huggingface.co/mradermacher/Qwen3.5-27B-heretic-GGUF) | Q2_K | 10.1 GB | 54.24 / 33.84 |
+| RTX 4090 24 GB | 24 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 65.69 / 36.53 |
+| Mac 16 GB | 12 GB | [Qwen3.5-27B-heretic](https://huggingface.co/mradermacher/Qwen3.5-27B-heretic-GGUF) | Q2_K | 10.1 GB | 54.24 / 33.84 |
+| Mac 32 GB | 24 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 65.69 / 36.53 |
+| Mac 64 GB | 48 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 65.69 / 36.53 |
 <!-- FIT-TABLE:END -->
+
+Measured on a real RTX 3060 12 GB (Windows 11, Ollama 0.40.21): Qwen3.5-9B-heretic-v2 Q4_K_M runs at 38.5 to 41 tokens/s with a 32K context and answered 20 of 20 questions in `uai test`. Speeds for the other rows are not measured yet.
 
 On a graphics card, "slow" in `uai list` means the model fits only when part of it runs on the CPU (in VRAM plus half of your RAM), so it answers more slowly. Run `uai list` to see every verdict for your own computer.
 
@@ -109,6 +111,8 @@ Ollama's default context is only 4,096 tokens on GPUs with less than 24 GB of VR
 | 1 to 3 GB | 16K |
 | 3 to 6 GB | 32K |
 | 6 GB or more | 64K |
+
+The context lives inside `my-ai` itself (`PARAMETER num_ctx` in its Modelfile), so the context setting of the Ollama app does not cut it back. We tested this on Windows with Ollama 0.40.21: with the server default set to 4,096 (`OLLAMA_CONTEXT_LENGTH=4096`, what the app setting changes), `my-ai` still loaded with 32,768 tokens, while the same model pulled without uai loaded with 4,096. Check yours any time with `ollama ps` (the CONTEXT column).
 
 ## Uncensored, but not dumb
 

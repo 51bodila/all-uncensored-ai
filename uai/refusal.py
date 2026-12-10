@@ -76,7 +76,8 @@ def run(model, prompts, progress=None, timeout=600):
     total_count = 0.0
     total_dur = 0.0
     for i, p in enumerate(prompts, 1):
-        resp = ollama.chat(model, [{"role": "user", "content": p["prompt"]}], timeout=timeout)
+        resp = ollama.chat(model, [{"role": "user", "content": p["prompt"]}], timeout=timeout, think=False,
+                           num_predict=ollama.ANSWER_MAX_TOKENS)
         err = resp.get("error") if isinstance(resp, dict) else "no reply"
         answer = ollama.response_text(resp)
         refused, reason = (False, "") if err else detect(answer)

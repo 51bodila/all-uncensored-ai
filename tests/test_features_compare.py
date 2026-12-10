@@ -57,7 +57,7 @@ class ResolveTests(unittest.TestCase):
 
 class ConcurrencyTests(FeatureTest):
     def test_both_answer_at_once(self):
-        def slow_chat(model, messages, timeout=900):
+        def slow_chat(model, messages, timeout=900, **kw):
             time.sleep(0.4)
             return {"message": {"content": "answer from " + model}, "eval_count": 20, "eval_duration": 1e9}
 
@@ -71,7 +71,7 @@ class ConcurrencyTests(FeatureTest):
         self.assertEqual(ra["tokens_per_s"], 20.0)
 
     def test_cmd_json(self):
-        def fake_chat(model, messages, timeout=900):
+        def fake_chat(model, messages, timeout=900, **kw):
             return {"message": {"content": model + " says hi"}, "eval_count": 30, "eval_duration": 2e9}
 
         local = ["my-ai:latest", "hf.co/test-org/beta-4b-GGUF:Q4_K_M"]

@@ -120,7 +120,8 @@ def ask_both(name_a, name_b, question, timeout=900):
 
     def work(key, name):
         t0 = time.time()
-        resp = ollama.chat(name, [{"role": "user", "content": question}], timeout=timeout)
+        resp = ollama.chat(name, [{"role": "user", "content": question}], timeout=timeout, think=False,
+                           num_predict=ollama.ANSWER_MAX_TOKENS)
         results[key] = {
             "model": name,
             "answer": ollama.response_text(resp),

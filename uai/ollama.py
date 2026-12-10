@@ -31,6 +31,8 @@ WINGET_ID = "Ollama.Ollama"
 LARGE_DOWNLOAD_GB = 20.0
 LARGE_OK_ENV = "UAI_ALLOW_LARGE_DOWNLOAD"  # set to 1 only after the person said yes
 SPEED_PROMPT = "Explain in 3 sentences how a car engine works"
+SPEED_MAX_TOKENS = 256
+ANSWER_MAX_TOKENS = 1024
 LAUNCH_MIN_VERSION = (0, 15, 0)
 
 _LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
@@ -502,20 +504,41 @@ def tokens_per_second(resp):
     return count / (dur / 1e9)
 
 
-def generate(model, prompt, timeout=600):
-    """POST /api/generate (stream false). On failure returns {'error': msg}."""
+def _body(base, think, num_predict):
+    body = dict(base, stream=False)
+    if think is not None:
+        body["think"] = think
+    if num_predict:
+        body["options"] = {"num_predict": num_predict}
+    return body
+
+
+def _post_llm(path, body, timeout):
+    """POST with a retry without "think" for models that reject the flag."""
     try:
-        return _request("/api/generate", {"model": model, "prompt": prompt, "stream": False}, timeout=timeout)
+        return _request(path, body, timeout=timeout)
     except OllamaError as e:
+        if "think" in body and "think" in str(e).lower():
+            body = {k: v for k, v in body.items() if k != "think"}
+            try:
+                return _request(path, body, timeout=timeout)
+            except OllamaError as e2:
+                return {"error": str(e2)}
         return {"error": str(e)}
 
 
-def chat(model, messages, timeout=600):
+def generate(model, prompt, timeout=600, think=None, num_predict=None):
+    """POST /api/generate (stream false). On failure returns {'error': msg}.
+
+    think=False turns off the thinking phase of reasoning models (Qwen3.5 can think for minutes
+    on a one-line question); num_predict caps the answer length.
+    """
+    return _post_llm("/api/generate", _body({"model": model, "prompt": prompt}, think, num_predict), timeout)
+
+
+def chat(model, messages, timeout=600, think=None, num_predict=None):
     """POST /api/chat (stream false). On failure returns {'error': msg}."""
-    try:
-        return _request("/api/chat", {"model": model, "messages": messages, "stream": False}, timeout=timeout)
-    except OllamaError as e:
-        return {"error": str(e)}
+    return _post_llm("/api/chat", _body({"model": model, "messages": messages}, think, num_predict), timeout)
 
 
 def show(model, timeout=15):
@@ -527,7 +550,7 @@ def show(model, timeout=15):
 
 def speed_test(model, prompt=SPEED_PROMPT, timeout=600):
     """Tokens per second from eval_count / eval_duration. 0.0 if it failed."""
-    resp = generate(model, prompt, timeout=timeout)
+    resp = generate(model, prompt, timeout=timeout, think=False, num_predict=SPEED_MAX_TOKENS)
     if resp.get("error"):
         ui.warn("Speed test failed: %s" % resp["error"])
         return 0.0
