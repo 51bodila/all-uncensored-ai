@@ -71,6 +71,14 @@ No computer needed. [PHONE.md](PHONE.md) has the best uncensored model for every
 2. You choose: **A)** it picks the strongest uncensored model that fits from our list of 189 ranked models, or **B)** you pick one yourself on [0xcodila.com/uncensored-ai](https://0xcodila.com/uncensored-ai/) and paste its name or its Copy command. If your pick does not fit, uai says so and offers the closest model that does.
 3. It installs Ollama and the model, tunes it, tests the speed, and you chat in the terminal (`ollama run my-ai`) or in the Ollama app (choose `my-ai`).
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagram-flow-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagram-flow-light.png">
+    <img alt="uai checks your GPU, VRAM, RAM and free disk, you choose A) pick for me or B) pick a model yourself on 0xcodila.com/uncensored-ai, and then uai installs Ollama if it is missing, downloads the best quant that fits, tunes the model as my-ai and tests its speed, so you can chat offline with ollama run my-ai or in the Ollama app." src="assets/diagram-flow-light.png" width="100%">
+  </picture>
+</p>
+
 It works offline after setup. On a phone, follow [PHONE.md](PHONE.md) instead.
 
 <!-- SCREENSHOT -->
@@ -124,7 +132,17 @@ On a graphics card, "slow" in `uai list` means the model fits only when part of 
 
 ## The 4K trap
 
-Ollama's default context is only 4,096 tokens on GPUs with less than 24 GB of VRAM ([Ollama docs](https://docs.ollama.com/context-length)). That is about 3,000 words, so in a long chat the model forgets how the conversation started. uai sizes the context to the memory left after the model loads (budget minus model size minus 1.5 GB):
+Ollama's default context is only 4,096 tokens on GPUs with less than 24 GB of VRAM ([Ollama docs](https://docs.ollama.com/context-length)). That is about 3,000 words, so in a long chat the model forgets how the conversation started.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagram-4k-trap-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagram-4k-trap-light.png">
+    <img alt="In the same 24,000-word chat, a model with Ollama's default of 4,096 tokens remembers only about the last 3,000 words, while my-ai with 32,768 tokens on a 12 GB graphics card remembers all of it." src="assets/diagram-4k-trap-light.png" width="100%">
+  </picture>
+</p>
+
+uai sizes the context to the memory left after the model loads (budget minus model size minus 1.5 GB):
 
 | Memory left | Context |
 |---|---|
