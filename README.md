@@ -68,7 +68,7 @@ No computer needed. [PHONE.md](PHONE.md) has the best uncensored model for every
 ## How it works
 
 1. It reads your GPU, memory and free disk space.
-2. You choose: **A)** it picks the strongest uncensored model that fits from our list of 189 ranked models, or **B)** you pick one yourself on [0xcodila.com/uncensored-ai](https://0xcodila.com/uncensored-ai/) and paste its name or its Copy command. If your pick does not fit, uai says so and offers the closest model that does.
+2. You choose: **A)** it picks the strongest uncensored model that fits from the 103 ranked computer models in our list (the other 86 are for phones), or **B)** you pick one yourself on [0xcodila.com/uncensored-ai](https://0xcodila.com/uncensored-ai/) and paste its name or its Copy command. If your pick does not fit, uai says so and offers the closest model that does.
 3. It installs Ollama and the model, tunes it, tests the speed, and you chat in the terminal (`ollama run my-ai`) or in the Ollama app (choose `my-ai`).
 
 <p align="center">
@@ -126,7 +126,15 @@ Global flags: `--json` prints machine-readable output with no colors or question
 
 ## What your computer can run
 
-Budget is the memory a model may use: the VRAM of a graphics card minus what the screen and open programs already use (measured with nvidia-smi, at least 1 GB on Windows and 0.5 GB on Linux), 75% of RAM on an Apple Silicon Mac and 60% of RAM on a computer without a GPU. A model fits when its file, 1 GB for compute buffers and its chat memory for 8K tokens of context fit in the budget, and the disk has its size plus 5 GB free. Chat memory depends on the architecture, so uai reads it from the model's GGUF header on Hugging Face (models built on the same base share it). uai tries the Q4_K_M quant first, then Q3_K_M, IQ3_M and Q2_K, and it gives the model the largest context (64K, 32K, 16K or 8K) that still fits.
+Budget is the memory a model may use: the VRAM of a graphics card minus what the screen and open programs already use (measured with nvidia-smi, at least 1 GB on Windows and 0.5 GB on Linux), 75% of RAM on an Apple Silicon Mac and 60% of RAM on a computer without a GPU. A model fits when its file, 1 GB for compute buffers and its chat memory for 8K tokens of context fit in the budget, and the disk has its size plus 5 GB free. Chat memory depends on the architecture, so uai reads it from the model's GGUF header on Hugging Face. uai tries the Q4_K_M quant first, then Q3_K_M, IQ3_M and Q2_K, and it gives the model the largest context (64K, 32K, 16K or 8K) that still fits.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/chart-fit-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/chart-fit-light.png">
+    <img alt="For each example computer, the picked model's file, 1 GB of compute buffers and its chat memory drawn to scale against the memory budget." src="assets/chart-fit-light.png" width="100%">
+  </picture>
+</p>
 
 <!-- FIT-TABLE:START -->
 <!-- Generated from the live model list with uai pick (online, so chat memory is read from each model's GGUF header) on each simulated computer. -->
@@ -178,6 +186,14 @@ Some uncensored models answer everything and know very little. uai ranks every m
 Both scores become percentiles within the list and count equally. "Pick for me" skips models in the bottom 25% on NatInt unless nothing else fits. On a near tie, it prefers a model that can also read images. Unscored models come last.
 
 The list is checked every week: models whose files are gone are dropped and new ones are added. `uai update` brings it to your computer.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/chart-ugi-natint-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/chart-ugi-natint-light.png">
+    <img alt="Scatter of the 103 computer models by UGI (how freely it answers) and NatInt (how much it knows), with the models uai picks for the example computers marked and the bottom 25% on NatInt shaded." src="assets/chart-ugi-natint-light.png" width="100%">
+  </picture>
+</p>
 
 ## No lectures
 

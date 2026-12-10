@@ -14,7 +14,10 @@ async function launch() {
     return await playwright.chromium.launch();
   } catch (e) {
     // Fall back to an installed Chrome when Playwright's own Chromium is missing.
-    for (const p of ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]) {
+    for (const p of ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+                     "C:/Program Files/Google/Chrome/Application/chrome.exe",
+                     "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+                     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]) {
       if (fs.existsSync(p)) return playwright.chromium.launch({ executablePath: p });
     }
     throw e;
