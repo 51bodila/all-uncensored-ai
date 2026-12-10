@@ -81,9 +81,10 @@ def gh_annotation(kind, msg):
 
 # ---------------------------------------------------------------- download
 
-def _headers():
+def _headers(url=""):
     h = {"User-Agent": USER_AGENT, "Accept": "application/json"}
-    if os.environ.get("HF_TOKEN"):   # optional: a higher Hugging Face rate limit
+    # optional: a higher Hugging Face rate limit; the token goes to huggingface.co only
+    if os.environ.get("HF_TOKEN") and url.startswith("https://huggingface.co/"):
         h["Authorization"] = "Bearer " + os.environ["HF_TOKEN"]
     return h
 
@@ -92,7 +93,7 @@ def fetch(url, timeout=60, retries=3):
     """GET url, return bytes. Retries network errors and 429/5xx."""
     last = None
     for attempt in range(retries + 1):
-        req = urllib.request.Request(url, headers=_headers())
+        req = urllib.request.Request(url, headers=_headers(url))
         wait = 2 * (2 ** attempt)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
