@@ -22,6 +22,10 @@ on:
         description: "List id to install (empty = the smallest computer model in data/models.json)"
         type: string
         default: ""
+  # The same from the API, for tokens that may not start workflows directly:
+  #   gh api -X POST repos/OWNER/REPO/dispatches -f event_type=e2e -f 'client_payload[systems]=linux'
+  repository_dispatch:
+    types: [e2e]
   schedule:
     - cron: "0 7 * * 1"   # every Monday at 07:00 UTC, after the model list update: Linux and macOS
 
@@ -41,14 +45,14 @@ jobs:
       fail-fast: false
       matrix:
         # linux, macos and all run those runners; the weekly run (no inputs) runs Linux and macOS.
-        include: ${{ fromJSON(inputs.systems == 'linux' && '[{"os":"ubuntu-latest"}]' || inputs.systems == 'macos' && '[{"os":"macos-latest"}]' || inputs.systems == 'all' && '[{"os":"ubuntu-latest"},{"os":"macos-latest"},{"os":"windows-latest"}]' || '[{"os":"ubuntu-latest"},{"os":"macos-latest"}]') }}
+        include: ${{ fromJSON((inputs.systems || github.event.client_payload.systems) == 'linux' && '[{"os":"ubuntu-latest"}]' || (inputs.systems || github.event.client_payload.systems) == 'macos' && '[{"os":"macos-latest"}]' || (inputs.systems || github.event.client_payload.systems) == 'all' && '[{"os":"ubuntu-latest"},{"os":"macos-latest"},{"os":"windows-latest"}]' || '[{"os":"ubuntu-latest"},{"os":"macos-latest"}]') }}
     defaults:
       run:
         shell: bash
     env:
       NO_COLOR: "1"
       PYTHONIOENCODING: utf-8
-      MODEL_INPUT: ${{ inputs.model }}
+      MODEL_INPUT: ${{ inputs.model || github.event.client_payload.model }}
     steps:
       - uses: actions/checkout@v7
 
