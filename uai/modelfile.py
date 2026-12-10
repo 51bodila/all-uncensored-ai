@@ -4,6 +4,7 @@ State key written here: my_ai = {"name", "ref", "num_ctx", "modelfile"}.
 No sampling parameters are set on purpose: the GGUF carries the model's own defaults.
 """
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -66,6 +67,18 @@ def context_note(num_ctx):
             "so models forget the start of the chat. my-ai keeps more." % (int(num_ctx), DEFAULT_OLLAMA_CTX, CONTEXT_DOC))
 
 
+def write_private(path, text):
+    """Write a file only this user can read: the Modelfile holds the person's facts from me.md.
+    0600 on macOS/Linux (umask would give 0644); Windows keeps the user-folder permissions."""
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    try:
+        os.chmod(str(path), 0o600)  # a Modelfile written by an older uai
+    except OSError:
+        pass
+
+
 def create_my_ai(ref, num_ctx):
     """Write HOME/Modelfile, run `ollama create my-ai -f <it>`, record it in state."""
     path = ollama.exe()
@@ -77,7 +90,7 @@ def create_my_ai(ref, num_ctx):
         return False
     mf = modelfile_path()
     mf.parent.mkdir(parents=True, exist_ok=True)
-    mf.write_text(build(ref, num_ctx, SYSTEM_PROMPT, read_facts()), encoding="utf-8")
+    write_private(mf, build(ref, num_ctx, SYSTEM_PROMPT, read_facts()))
     try:
         r = subprocess.run([path, "create", MY_AI, "-f", str(mf)], capture_output=True, text=True, timeout=900)
     except (OSError, subprocess.SubprocessError) as e:

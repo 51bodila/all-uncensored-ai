@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 import sys
 import unittest
@@ -126,6 +127,21 @@ class MeCommandTests(FeatureTest):
         self.assertEqual(code, 0)
         create.assert_called_once_with("hf.co/o/r:Q4_K_M", 32768)
         self.assertIn("rebuilt", out)
+
+
+
+class PrivateWriteTests(unittest.TestCase):
+    def test_modelfile_is_private_and_overwritten(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "Modelfile"
+            p.write_text("old and longer text", encoding="utf-8")
+            if os.name != "nt":
+                os.chmod(str(p), 0o644)
+            modelfile.write_private(p, "FROM x")
+            self.assertEqual(p.read_text(encoding="utf-8"), "FROM x")
+            if os.name != "nt":  # Windows has no Unix modes
+                self.assertEqual(os.stat(str(p)).st_mode & 0o777, 0o600)
 
 
 if __name__ == "__main__":
