@@ -16,6 +16,23 @@
   <a href="https://x.com/0xCodila"><img alt="Follow @0xCodila" src="https://img.shields.io/badge/Follow-%400xCodila-111111?style=flat-square&logo=x&logoColor=white"></a>
 </p>
 
+Cloud AIs refuse or hedge on plenty of harmless questions, and every chat goes to their servers. Choosing a local uncensored model yourself means comparing over 100 models and their quants against your VRAM, and then Ollama's 4K default context (on cards under 24 GB) makes long chats forget how they started. uai does the choosing and the setup:
+
+- It reads your GPU, RAM and free disk, then picks the strongest uncensored model that fits, or tells you if the one you chose fits.
+- It installs Ollama and the model, then builds `my-ai` with a context sized to your free memory (8K to 64K).
+- It tests the speed, and `uai test` asks 20 harmless questions that mainstream assistants often refuse.
+
+Measured on an RTX 3060 12 GB with Windows 11 and Ollama 0.40.21: Qwen3.5-9B-heretic-v2 Q4_K_M ran at 38.5 to 41 tokens/s with a 32K context and answered 20 of 20 in `uai test`. With the Ollama server default at 4,096, `my-ai` still loaded with 32,768 tokens. Mac, Linux and phones are not measured yet.
+
+| | uai | [Ollama](https://github.com/ollama/ollama) alone | [llmfit](https://github.com/AlexsJones/llmfit) | [Locally Uncensored](https://github.com/PurpleDoubleD/locally-uncensored) |
+|---|---|---|---|---|
+| Finds a model that fits your hardware | Yes, uncensored models only | You choose | Yes, from hundreds of models | Marks what fits, you choose |
+| Ranks by how freely a model answers and how much it knows | Yes ([UGI and NatInt](https://huggingface.co/spaces/DontPlanToEnd/UGI-Leaderboard)) | No | Scores quality, speed, fit and context | Uncensored and mainstream models in one catalog |
+| Context length | 8K to 64K, sized to free memory | [4K default](https://docs.ollama.com/context-length) under 24 GB VRAM | Scores each model on context | Folds older turns into a summary |
+| Refusal test | `uai test`, 20 questions | No | Speed benchmark (`llmfit bench`) | Benchmarks speed, cost and correctness |
+| How you use it | Terminal or a coding agent | Terminal, API or app | Terminal UI, CLI or web dashboard | Desktop app for chat, images and video; Android app |
+| License | MIT | MIT | MIT | AGPL-3.0 |
+
 ## Install
 
 **macOS and Linux**
@@ -191,6 +208,11 @@ MIT. See [LICENSE](LICENSE).
 
 <p align="center">
   Independently compiled. Not affiliated with any model maker.<br>
-  <a href="https://x.com/0xCodila">Follow @0xCodila</a><br>
   <a href="https://0xcodila.com/uncensored-ai/">0xcodila.com/uncensored-ai</a>
+</p>
+
+<p align="center">
+  <a href="https://x.com/0xCodila"><img src="assets/codila.jpg" alt="@0xCodila" width="64" height="64"></a><br>
+  Made by <a href="https://x.com/0xCodila">@0xCodila</a><br>
+  <sub>Follow on X for updates to the model list.</sub>
 </p>
