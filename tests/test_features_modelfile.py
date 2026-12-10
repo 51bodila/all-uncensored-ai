@@ -97,6 +97,21 @@ class MeCommandTests(FeatureTest):
         self.assertTrue(data["rebuilt"])
         self.assertFalse(modelfile.me_path().exists())
 
+    @unittest.skipIf(os.name == "nt", "POSIX file modes")
+    def test_facts_are_private(self):
+        # With the usual umask 022 a plain write gives -rw-r--r--: other accounts could read the facts.
+        home = self.tmp / "fresh-uai-home"
+        old_umask = os.umask(0o022)
+        try:
+            with mock.patch.object(state, "HOME", home):
+                me.add_fact("I take insulin every morning")
+                facts_mode = os.stat(str(modelfile.me_path())).st_mode & 0o777
+                state.update(pulled=[])
+        finally:
+            os.umask(old_umask)
+        self.assertEqual(facts_mode, 0o600)
+        self.assertEqual(os.stat(str(home)).st_mode & 0o777, 0o700)
+
     def test_clear_asks_first(self):
         me.add_fact("keep me")
         with mock.patch.object(me.ui, "ask_yes_no", return_value=False):

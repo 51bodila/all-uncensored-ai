@@ -32,6 +32,23 @@ def path():
     return Path(HOME) / "state.json"
 
 
+def ensure_home():
+    """Create HOME, readable only by this user: me.md and the Modelfile hold personal facts.
+
+    The default ~/.uncensored-ai is ours, so it is also tightened if an older uai made it with
+    the default 0755. A folder chosen with UAI_HOME is created the same way but never changed.
+    """
+    p = Path(HOME)
+    created = not p.is_dir()
+    p.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if created or p == Path.home() / ".uncensored-ai":
+        try:
+            os.chmod(str(p), 0o700)
+        except OSError:
+            pass
+    return p
+
+
 def load():
     """State dict. Missing or broken file gives the defaults."""
     data = {}
@@ -49,7 +66,7 @@ def load():
 def save(d):
     """Write the state atomically (temp file, then rename)."""
     p = path()
-    p.parent.mkdir(parents=True, exist_ok=True)
+    ensure_home()
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(json.dumps(d, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
     os.replace(str(tmp), str(p))
