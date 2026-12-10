@@ -2,7 +2,7 @@
   "page": {
     "lede": "Run them free on your own computer or your phone, even offline. Your prompts never leave your device. Pick your device below to see what fits, then copy one command to start.",
     "stats": [
-      "308 models: 256 uncensored and 52 originals from their makers",
+      "315 models: 263 uncensored and 52 originals from their makers",
       "18 run on an 8 GB laptop",
       "56 fit an 8 GB phone",
       "52 ready to use by API",
@@ -14681,6 +14681,342 @@
       "kind": "uncensored",
       "maker": "Alibaba Qwen",
       "pair": "p-orig-qwen3-1-7b"
+    },
+    {
+      "name": "Qwen3.5-9B-Abliterated-Claude-4.6-Opus-Reasoning-Distilled-v2",
+      "author": "Abiray",
+      "base": "Qwen3.5 9B",
+      "letter": "D",
+      "params": "9B",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Mar 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": null,
+      "gguf": "Abiray/Qwen3.5-9B-Abliterated-Claude-4.6-Opus-Reasoning-Distilled-v2",
+      "hf": "https://huggingface.co/Abiray/Qwen3.5-9B-Abliterated-Claude-4.6-Opus-Reasoning-Distilled-v2",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Alibaba Qwen",
+      "pair": "c-orig-qwen3-5-9b",
+      "id": "c-qwen3-5-9b-abliterated-claude-4-6-opus-reasoning-distilled-v2",
+      "platform": "computer",
+      "size": 5.63,
+      "qs": {
+        "Q4_K_M": [
+          5.63,
+          1
+        ],
+        "Q3_K_M": [
+          4.62,
+          1
+        ]
+      },
+      "uses": [
+        "analysis",
+        "code",
+        "vision",
+        "think"
+      ],
+      "good": "Qwen 9B trained on Claude's answers (a distill), refusals removed. Not a model from Anthropic: Anthropic does not release Claude weights. New, not on the leaderboard yet.",
+      "fit": "Needs about 8 GB of graphics or Mac memory",
+      "cmd": "ollama run hf.co/Abiray/Qwen3.5-9B-Abliterated-Claude-4.6-Opus-Reasoning-Distilled-v2:Q4_K_M",
+      "app": "Ollama",
+      "i": 0,
+      "untested": true
+    },
+    {
+      "name": "Qwen3.5-9B-Abliterated-Claude-4.6-Opus-Reasoning-Distilled-v2",
+      "author": "Abiray",
+      "base": "Qwen3.5 9B",
+      "letter": "D",
+      "params": "9B",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Mar 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": null,
+      "gguf": "Abiray/Qwen3.5-9B-Abliterated-Claude-4.6-Opus-Reasoning-Distilled-v2",
+      "hf": "https://huggingface.co/Abiray/Qwen3.5-9B-Abliterated-Claude-4.6-Opus-Reasoning-Distilled-v2",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Alibaba Qwen",
+      "pair": "p-orig-qwen3-5-9b",
+      "id": "p-qwen3-5-9b-abliterated-claude-4-6-opus-reasoning-distilled-v2",
+      "platform": "phone",
+      "size": 5.63,
+      "qs": {
+        "Q4_K_M": 5.63,
+        "Q4_K_S": 5.35,
+        "Q3_K_M": 4.62
+      },
+      "uses": [
+        "ideas",
+        "vision",
+        "think"
+      ],
+      "good": "Qwen 9B trained on Claude's answers (a distill), refusals removed. Not a model from Anthropic: Anthropic does not release Claude weights. New, not on the leaderboard yet.",
+      "fit": "Needs a phone with 12 GB of memory or more (5.63 GB download)",
+      "cmd": "Abiray/Qwen3.5-9B-Abliterated-Claude-4.6-Opus-Reasoning-Distilled-v2",
+      "app": "PocketPal AI",
+      "i": 0,
+      "untested": true
+    },
+    {
+      "name": "gemma-4-31B-it-Claude-Opus-Distill-v2-heretic",
+      "author": "mradermacher",
+      "base": "Gemma 4 31B",
+      "letter": "D",
+      "params": "31B",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "May 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": null,
+      "gguf": "mradermacher/gemma-4-31B-it-Claude-Opus-Distill-v2-heretic-GGUF",
+      "hf": "https://huggingface.co/mradermacher/gemma-4-31B-it-Claude-Opus-Distill-v2-heretic-GGUF",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Google",
+      "pair": "c-orig-gemma-4-31b-it",
+      "id": "c-gemma-4-31b-it-claude-opus-distill-v2-heretic",
+      "platform": "computer",
+      "size": 18.69,
+      "qs": {
+        "Q4_K_M": [
+          18.69,
+          1
+        ],
+        "Q3_K_M": [
+          15.29,
+          1
+        ],
+        "Q2_K": [
+          11.92,
+          1
+        ]
+      },
+      "uses": [
+        "analysis",
+        "code",
+        "vision",
+        "think"
+      ],
+      "good": "Gemma 4 31B trained on Claude's answers (a distill), refusals removed. Not a model from Anthropic: Anthropic does not release Claude weights. New, not on the leaderboard yet.",
+      "fit": "Needs about 21 GB of graphics or Mac memory",
+      "cmd": "ollama run hf.co/mradermacher/gemma-4-31B-it-Claude-Opus-Distill-v2-heretic-GGUF:Q4_K_M",
+      "app": "Ollama",
+      "i": 0,
+      "untested": true
+    },
+    {
+      "name": "Huihui-Qwen3.5-4B-Claude-4.6-Opus-abliterated",
+      "author": "mradermacher",
+      "base": "Qwen3.5 4B",
+      "letter": "D",
+      "params": "4B",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Mar 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": null,
+      "gguf": "mradermacher/Huihui-Qwen3.5-4B-Claude-4.6-Opus-abliterated-GGUF",
+      "hf": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-Claude-4.6-Opus-abliterated-GGUF",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Alibaba Qwen",
+      "pair": "c-orig-qwen3-5-4b",
+      "id": "c-huihui-qwen3-5-4b-claude-4-6-opus-abliterated",
+      "platform": "computer",
+      "size": 2.71,
+      "qs": {
+        "Q4_K_M": [
+          2.71,
+          1
+        ],
+        "Q3_K_M": [
+          2.26,
+          1
+        ],
+        "Q2_K": [
+          1.92,
+          1
+        ]
+      },
+      "uses": [
+        "analysis",
+        "code",
+        "vision",
+        "think"
+      ],
+      "good": "Qwen 4B trained on Claude's answers (a distill), refusals removed. Not a model from Anthropic: Anthropic does not release Claude weights. New, not on the leaderboard yet.",
+      "fit": "Needs about 5 GB of graphics or Mac memory",
+      "cmd": "ollama run hf.co/mradermacher/Huihui-Qwen3.5-4B-Claude-4.6-Opus-abliterated-GGUF:Q4_K_M",
+      "app": "Ollama",
+      "i": 0,
+      "untested": true
+    },
+    {
+      "name": "Huihui-Qwen3.5-4B-Claude-4.6-Opus-abliterated",
+      "author": "mradermacher",
+      "base": "Qwen3.5 4B",
+      "letter": "D",
+      "params": "4B",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Mar 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": null,
+      "gguf": "mradermacher/Huihui-Qwen3.5-4B-Claude-4.6-Opus-abliterated-GGUF",
+      "hf": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-Claude-4.6-Opus-abliterated-GGUF",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Alibaba Qwen",
+      "pair": "p-orig-qwen3-5-4b",
+      "id": "p-huihui-qwen3-5-4b-claude-4-6-opus-abliterated",
+      "platform": "phone",
+      "size": 2.71,
+      "qs": {
+        "Q4_K_M": 2.71,
+        "Q4_K_S": 2.56,
+        "IQ4_XS": 2.53,
+        "Q3_K_M": 2.26,
+        "Q3_K_S": 2.07,
+        "Q2_K": 1.92
+      },
+      "uses": [
+        "ideas",
+        "vision",
+        "think"
+      ],
+      "good": "Qwen 4B trained on Claude's answers (a distill), refusals removed. Not a model from Anthropic: Anthropic does not release Claude weights. New, not on the leaderboard yet.",
+      "fit": "Needs a phone with 8 GB of memory or more (2.71 GB download)",
+      "cmd": "mradermacher/Huihui-Qwen3.5-4B-Claude-4.6-Opus-abliterated-GGUF",
+      "app": "PocketPal AI",
+      "i": 0,
+      "untested": true
+    },
+    {
+      "name": "Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated",
+      "author": "Abiray",
+      "base": "Qwen3.5 9B",
+      "letter": "D",
+      "params": "9B",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Jun 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": null,
+      "gguf": "Abiray/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF",
+      "hf": "https://huggingface.co/Abiray/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Alibaba Qwen",
+      "pair": "c-orig-qwen3-5-9b",
+      "id": "c-huihui-qwythos-9b-claude-mythos-5-1m-abliterated",
+      "platform": "computer",
+      "size": 5.78,
+      "qs": {
+        "Q4_K_M": [
+          5.78,
+          1
+        ],
+        "Q3_K_M": [
+          4.74,
+          1
+        ]
+      },
+      "uses": [
+        "analysis",
+        "code",
+        "vision",
+        "think"
+      ],
+      "good": "Qwen 9B trained on Claude's answers (a distill), refusals removed. Not a model from Anthropic: Anthropic does not release Claude weights. New, not on the leaderboard yet.",
+      "fit": "Needs about 8 GB of graphics or Mac memory",
+      "cmd": "ollama run hf.co/Abiray/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF:Q4_K_M",
+      "app": "Ollama",
+      "i": 0,
+      "untested": true
+    },
+    {
+      "name": "Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated",
+      "author": "Abiray",
+      "base": "Qwen3.5 9B",
+      "letter": "D",
+      "params": "9B",
+      "thinking": true,
+      "vision": true,
+      "api": false,
+      "date": "Jun 2026",
+      "ugi": null,
+      "natint": null,
+      "score": null,
+      "answers": null,
+      "w10": null,
+      "popular": false,
+      "dl": null,
+      "gguf": "Abiray/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF",
+      "hf": "https://huggingface.co/Abiray/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF",
+      "apiUrl": null,
+      "kind": "uncensored",
+      "maker": "Alibaba Qwen",
+      "pair": "p-orig-qwen3-5-9b",
+      "id": "p-huihui-qwythos-9b-claude-mythos-5-1m-abliterated",
+      "platform": "phone",
+      "size": 5.78,
+      "qs": {
+        "Q4_K_M": 5.78,
+        "Q4_K_S": 5.49,
+        "Q3_K_M": 4.74
+      },
+      "uses": [
+        "ideas",
+        "vision",
+        "think"
+      ],
+      "good": "Qwen 9B trained on Claude's answers (a distill), refusals removed. Not a model from Anthropic: Anthropic does not release Claude weights. New, not on the leaderboard yet.",
+      "fit": "Needs a phone with 12 GB of memory or more (5.78 GB download)",
+      "cmd": "Abiray/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF",
+      "app": "PocketPal AI",
+      "i": 0,
+      "untested": true
     }
   ]
 }
