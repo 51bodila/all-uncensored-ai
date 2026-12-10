@@ -16,6 +16,7 @@
 #
 # Optional environment variables:
 #   UAI_NO_RUN=1           do everything except starting uai at the end
+#   UAI_MODEL=<id>         then install this model from the list (uai install <id>) instead of the setup
 #   UAI_NO_MODIFY_PATH=1   do not edit your shell startup file
 #   UAI_HOME=/some/dir     put the app somewhere other than ~/.uncensored-ai
 #   UAI_REPO_URL, UAI_ZIP_URL   use a fork or mirror instead of the main repo
@@ -427,8 +428,25 @@ main() {
     return 0
   fi
 
+  UAI_ARGS=""
+  if [ -n "${UAI_MODEL:-}" ]; then
+    case "$UAI_MODEL" in
+      *[!A-Za-z0-9._:/-]*|[!A-Za-z0-9]*) die "UAI_MODEL is not a model id from the list: $UAI_MODEL" ;;
+    esac
+    UAI_ARGS="install"
+  fi
+
   # When piped from curl, stdin is the script itself, so talk to the terminal directly.
-  if [ -t 0 ]; then
+  if [ -n "$UAI_ARGS" ] && [ -t 0 ]; then
+    step "Installing $UAI_MODEL"
+    "$LAUNCHER" install "$UAI_MODEL" || say "uai stopped with an error. You can try again with: uai install $UAI_MODEL"
+  elif [ -n "$UAI_ARGS" ] && [ -r /dev/tty ] && (true </dev/tty) 2>/dev/null; then
+    step "Installing $UAI_MODEL"
+    "$LAUNCHER" install "$UAI_MODEL" </dev/tty || say "uai stopped with an error. You can try again with: uai install $UAI_MODEL"
+  elif [ -n "$UAI_ARGS" ]; then
+    say ""
+    say "No terminal found to talk to. Install the model any time with: uai install $UAI_MODEL"
+  elif [ -t 0 ]; then
     step "Starting uai"
     "$LAUNCHER" || say "uai stopped with an error. You can start it again with: uai"
   elif [ -r /dev/tty ] && (true </dev/tty) 2>/dev/null; then

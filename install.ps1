@@ -18,6 +18,7 @@
 #
 # Optional environment variables:
 #   UAI_NO_RUN=1          do everything except starting uai at the end
+#   UAI_MODEL=<id>        then install this model from the list (uai install <id>) instead of the setup
 #   UAI_HOME=C:\some\dir  use another folder instead of %USERPROFILE%\.uncensored-ai
 #   UAI_REPO_URL, UAI_ZIP_URL   use a fork or mirror instead of the main repo
 
@@ -388,6 +389,13 @@
         if ($env:UAI_NO_RUN) {
             Write-Host ''
             Write-Host 'UAI_NO_RUN is set, so uai was not started. Start it any time with: uai'
+            return
+        }
+        if ($env:UAI_MODEL) {
+            if ($env:UAI_MODEL -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$') { throw "UAI_MODEL is not a model id from the list: $($env:UAI_MODEL)" }
+            Write-Step "Installing $($env:UAI_MODEL)"
+            & $launcher install $env:UAI_MODEL
+            if ($LASTEXITCODE -ne 0) { Write-Host "uai stopped with an error. You can try again with: uai install $($env:UAI_MODEL)" }
             return
         }
         Write-Step 'Starting uai'
