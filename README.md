@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.png">
-    <img alt="all-uncensored-ai: The strongest uncensored AI your computer can run. Local. Free. One command." src="assets/banner-light.png" width="100%">
-  </picture>
+  <img alt="all-uncensored-ai: three pixel-censored logos marked Uncensored above the wordmark. The strongest uncensored AI your computer can run. Local. Free. One command." src="assets/hero.png" width="100%">
 </p>
 
 <p align="center">
