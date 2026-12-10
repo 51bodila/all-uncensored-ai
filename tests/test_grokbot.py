@@ -208,5 +208,32 @@ class HelperTests(unittest.TestCase):
             s.close()
 
 
+
+class SpawnTests(unittest.TestCase):
+    """Windows: start through WMI so an agent's shell cannot take the bridge down with it."""
+
+    def test_wmi_command_line_and_pid(self):
+        from unittest import mock
+        seen = {}
+
+        def fake_run(cmd, **kw):
+            seen["env"] = kw.get("env") or {}
+            return mock.Mock(returncode=0, stdout="4242\n", stderr="")
+
+        with mock.patch.object(grokbot.subprocess, "run", side_effect=fake_run):
+            pid = grokbot._spawn_wmi(["C:/py.exe", "uai.py", "grokbot", "serve"], Path("C:/x/bridge.log"))
+        self.assertEqual(pid, 4242)
+        cmd = seen["env"]["UAI_SPAWN_CMD"]
+        self.assertTrue(cmd.startswith('cmd.exe /d /c "'))
+        self.assertIn('grokbot serve >> "C:', cmd)
+        self.assertIn("2>&1", cmd)
+
+    def test_wmi_failure_returns_none(self):
+        from unittest import mock
+        with mock.patch.object(grokbot.subprocess, "run",
+                               return_value=mock.Mock(returncode=1, stdout="", stderr="denied")):
+            self.assertIsNone(grokbot._spawn_wmi(["a"], Path("log")))
+
+
 if __name__ == "__main__":
     unittest.main()

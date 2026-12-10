@@ -50,6 +50,9 @@ RELEASES = "https://github.com/cloudflare/cloudflared/releases/latest/download/"
 
 # ---------------------------------------------------------------- paths and key
 
+STARTUP_CHECK_S = 3.0  # seconds to wait before checking that the bridge and the link are alive
+
+
 def home():
     return Path(state.HOME) / "grokbot"
 
@@ -370,8 +373,34 @@ def _kill(pid):
         pass
 
 
+def _spawn_wmi(argv, log_path):
+    """Windows: start through WMI (Win32_Process.Create). The new process belongs to no job object, so it
+    keeps running even when the program that ran uai (an agent's shell) kills its whole job on exit.
+    Returns the pid of the cmd.exe that runs argv with its output appended to log_path, or None."""
+    inner = "%s >> \"%s\" 2>&1" % (subprocess.list2cmdline([str(a) for a in argv]), str(log_path))
+    cmdline = 'cmd.exe /d /c "%s"' % inner
+    ps = ("$s = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ShowWindow=[uint16]0}; "
+          "$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments "
+          "@{CommandLine=$env:UAI_SPAWN_CMD; CurrentDirectory=$env:UAI_SPAWN_DIR; ProcessStartupInformation=$s}; "
+          "if ($r.ReturnValue -eq 0) { $r.ProcessId } else { exit 1 }")
+    env = dict(os.environ, UAI_SPAWN_CMD=cmdline, UAI_SPAWN_DIR=str(Path(log_path).parent))
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                           capture_output=True, text=True, timeout=30, env=env)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    out = (r.stdout or "").strip().splitlines()
+    if r.returncode != 0 or not out or not out[-1].strip().isdigit():
+        return None
+    return int(out[-1].strip())
+
+
 def spawn_detached(argv, log_path):
     """Start a program that keeps running after this command (and the agent that ran it) ends."""
+    if os.name == "nt":
+        pid = _spawn_wmi(argv, log_path)
+        if pid:
+            return pid
     log = open(str(log_path), "ab")
     if os.name == "nt":
         flags = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED_PROCESS, NEW_PROCESS_GROUP, NO_WINDOW
@@ -586,6 +615,14 @@ def cmd_start(args, js):
         url = wait_for_url(log)
         run["url"] = url
     _save_run(run)
+    time.sleep(STARTUP_CHECK_S)  # a process killed with the shell that started it dies within a moment
+    bridge_ok = _alive(run.get("bridge_pid"))
+    tunnel_ok = args.local_only or _alive(run.get("tunnel_pid"))
+    if not (bridge_ok and tunnel_ok):
+        dead = [n for n, ok in (("the bridge", bridge_ok), ("the link", tunnel_ok)) if not ok]
+        return ollama.fail(js, "%s stopped right after starting. See %s. If you ran uai from an app or agent "
+                               "that closes its processes when a command ends, run uai grokbot from a normal "
+                               "terminal window." % (" and ".join(dead).capitalize(), home()))
     if url:
         (home() / "new-url.txt").write_text(new_url_line(url) + "\n", encoding="utf-8")
         copied = copy_to_clipboard(new_url_line(url))
