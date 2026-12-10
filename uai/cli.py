@@ -259,7 +259,7 @@ def cmd_list(args, hw, models, source):
             mark, weak_seen = "*", True
         rows.append([i, name, m.id, m.ugi, m.natint, e["quant"] or "-",
                      e["size_gb"] if e["size_gb"] else "-", _label_text(e["label"]) + mark])
-    ui.table(rows, ["#", "Model", "ID", "UGI", "NatInt", "Quant", "GB", "Fit"])
+    ui.table(rows, ["#", "Model", "ID", "UGI", "NatInt", "Quant", "GB", "Fit"], keep=(2,))
     hidden = len(entries) - len(shown)
     if hidden > 0:
         ui.info(ui.dim("%d more not shown: uai list --all" % hidden))

@@ -224,8 +224,9 @@ def _cell(value):
     return str(value)
 
 
-def table(rows, headers):
-    """Print rows as aligned columns. The widest column shrinks to fit the terminal."""
+def table(rows, headers, keep=()):
+    """Print rows as aligned columns. The widest column shrinks to fit the terminal,
+    except the columns in keep (indexes), which are never cut (ids people copy)."""
     stream = _out()
     data = [[_cell(c) for c in r] for r in rows]
     heads = [str(h) for h in headers]
@@ -236,7 +237,10 @@ def table(rows, headers):
             widths[i] = max(widths[i], visible_len(r[i]))
     avail = term_width() - 2 * (ncol - 1)
     while sum(widths) > avail:
-        i = widths.index(max(widths))
+        cut = [j for j in range(ncol) if j not in keep]
+        if not cut:
+            break
+        i = max(cut, key=lambda j: widths[j])
         if widths[i] <= 8:
             break
         widths[i] -= 1

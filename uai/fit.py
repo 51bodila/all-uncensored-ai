@@ -223,7 +223,7 @@ def prefetch_kv(models, hw, limit=PREFETCH):
             continue
         todo.append((e["composite"], m, quant))
     todo.sort(key=lambda t: -t[0])
-    todo = [(m, q) for _, m, q in todo if not kv.is_known(m, q)][:limit]
+    todo = [(m, q) for _, m, q in todo if not kv.is_known(m, q) and not kv.failed(m, q)][:limit]
     if not todo:
         return 0
     from concurrent.futures import ThreadPoolExecutor
@@ -383,8 +383,9 @@ def _verdict(model, quant, size, label, hw):
     if label == "fits":
         return "Fits: %s %s (%s GB) fits your %s GB budget." % (name, quant, _n(size), _n(hw.get("budget_gb")))
     if label == "slow":
-        return ("Runs, but slowly: %s %s (%s GB) is bigger than your %s GB of GPU memory, so part of it "
-                "runs on the CPU." % (name, quant, _n(size), _n(_vram(hw))))
+        return ("Runs, but slowly: %s %s (%s GB) needs about %s GB with its chat memory, more than the %s GB "
+                "your GPU has free, so part of it runs on the CPU."
+                % (name, quant, _n(size), _n(need_gb(size, model, quant)), _n(hw.get("budget_gb"))))
     if not model.quants:
         return "Does not fit: %s has no GGUF file sizes we can check." % name
     return "Does not fit: %s %s." % (name, why_not(model, hw))

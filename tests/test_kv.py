@@ -120,5 +120,34 @@ class FitWithRealKvTests(unittest.TestCase):
         self.assertFalse(kv.is_known(self.big, "Q2_K"))
 
 
+class ReviewFixTests(unittest.TestCase):
+    def setUp(self):
+        kv.reset_cache({})
+        self.addCleanup(kv.reset_cache, None)
+
+    def test_no_sharing_between_models_of_one_family(self):
+        # A hybrid Qwen3.5 9B must not lend its tiny KV cost to a dense "qwen 9b" fine-tune.
+        hybrid = Model(id="h", name="H 9B", family="qwen", params_b=9, hf_repo="o/hybrid-9b-GGUF")
+        dense = Model(id="d", name="D 9B", family="qwen", params_b=9, hf_repo="o/dense-9b-GGUF")
+        with mock.patch.object(kv, "_file_for", return_value="h.Q4_K_M.gguf"),                 mock.patch.object(kv, "_fetch_header", return_value=QWEN35_27B),                 mock.patch.object(kv, "_save"):
+            kv.lookup(hybrid, "Q4_K_M")
+        self.assertTrue(kv.is_known(hybrid, "Q4_K_M"))
+        self.assertFalse(kv.is_known(dense, "Q4_K_M"))
+
+    def test_failed_read_is_not_retried_in_one_run(self):
+        m = Model(id="x", name="X 9B", params_b=9, hf_repo="o/x-GGUF")
+        calls = []
+        with mock.patch.object(kv, "_file_for", side_effect=lambda r, q: calls.append(1)):
+            self.assertIsNone(kv.lookup(m, "Q4_K_M"))
+            self.assertIsNone(kv.lookup(m, "Q4_K_M"))
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(kv.failed(m, "Q4_K_M"))
+
+    def test_broken_header_never_raises(self):
+        m = Model(id="x", name="X 9B", params_b=9, hf_repo="o/x-GGUF")
+        with mock.patch.object(kv, "_file_for", return_value="x.gguf"),                 mock.patch.object(kv, "_fetch_header", side_effect=RuntimeError("boom")):
+            self.assertIsNone(kv.lookup(m, "Q4_K_M"))
+
+
 if __name__ == "__main__":
     unittest.main()

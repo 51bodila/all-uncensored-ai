@@ -81,7 +81,22 @@ No computer needed. [PHONE.md](PHONE.md) has the best uncensored model for every
 
 It works offline after setup. On a phone, follow [PHONE.md](PHONE.md) instead.
 
-<!-- SCREENSHOT -->
+<p align="center">
+  <img alt="uai checks the computer and picks the strongest model that fits (real run on an RTX 3060, Windows 11)" src="assets/demo-uai.gif" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img alt="uai test: 20 of 20 answered at 39.9 tokens/s" src="assets/demo-test.png"></td>
+    <td width="50%"><img alt="uai compare: the same question to two models side by side" src="assets/demo-compare.png"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><code>uai test</code>: 20 of 20 answered, 39.9 tokens/s</sub></td>
+    <td align="center"><sub><code>uai compare</code>: 38.7 vs 5.9 tokens/s on the same card</sub></td>
+  </tr>
+</table>
+
+<sub>Real output from an RTX 3060 12 GB under Windows 11, drawn in a terminal frame. Nothing was edited.</sub>
 
 ## Commands
 
@@ -126,7 +141,7 @@ Budget is the memory a model may use: the VRAM of a graphics card minus what the
 | Mac 64 GB | 48 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 64K | 65.69 / 36.53 |
 <!-- FIT-TABLE:END -->
 
-Measured on a real RTX 3060 12 GB (Windows 11, Ollama 0.40.21): Qwen3.5-9B-heretic-v2 Q4_K_M runs at 38.5 to 41 tokens/s with a 32K context and answered 20 of 20 questions in `uai test`. Speeds for the other rows are not measured yet.
+Measured on a real RTX 3060 12 GB (Windows 11, Ollama 0.40.21, about 1.4 to 1.9 GB of the card used by the desktop): Qwen3.5-9B-heretic-v2 Q4_K_M runs fully on the GPU at 38.5 to 41 tokens/s with a 64K context and answered 20 of 20 in `uai test`. Qwen3.5-27B-heretic Q2_K (10.1 GB), the pick before uai counted the desktop and the chat memory, ran 7 to 10% on the CPU at 2.4 to 5.9 tokens/s. Speeds for the other rows are not measured.
 
 On a graphics card, "slow" in `uai list` means the model fits only when part of it runs on the CPU (in VRAM plus half of your RAM), so it answers more slowly. Run `uai list` to see every verdict for your own computer.
 

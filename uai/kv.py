@@ -15,7 +15,9 @@ head counts of 0 mark layers without one. We read these numbers from, in order:
 """
 
 import json
+import os
 import struct
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -31,6 +33,8 @@ HF_RESOLVE = "https://huggingface.co/%s/resolve/main/%s"
 TIMEOUT = 15
 
 _cache = None
+_lock = threading.Lock()
+_failed = set()   # (repo, quant) that could not be read in this run: do not ask again
 
 
 # ---------------------------------------------------------------- cache
@@ -50,35 +54,39 @@ def _load():
 
 
 def _save():
-    try:
-        p = _cache_path()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(_cache, indent=1, sort_keys=True), encoding="utf-8")
-    except OSError:
-        pass
+    """Write the cache atomically (temp file + replace), one thread at a time."""
+    with _lock:
+        try:
+            p = _cache_path()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            tmp = p.with_name("kv.json.%d.%d.tmp" % (os.getpid(), threading.get_ident()))
+            tmp.write_text(json.dumps(dict(_cache), indent=1, sort_keys=True), encoding="utf-8")
+            os.replace(str(tmp), str(p))
+        except OSError:
+            pass
 
 
 def _key(model, quant):
     return "%s:%s" % ((getattr(model, "hf_repo", "") or getattr(model, "name", "")).lower(), quant or "")
 
 
-def _family_key(model):
-    """Fine-tunes of one base model share its architecture, so they share the KV cost."""
-    fam = (getattr(model, "family", "") or "").strip().lower()
-    params = getattr(model, "params_b", None)
-    return "family:%s:%s" % (fam, params) if fam and params else None
-
-
 def _hit(model, quant):
+    # Only the model's own repo: names like "qwen 9b" cover dense and hybrid models alike,
+    # so sharing a cost between "family" members could make a dense model look tiny.
     c = _load()
-    fk = _family_key(model)
-    return c.get(_key(model, quant)) or c.get(_key(model, None)) or (c.get(fk) if fk else None)
+    return c.get(_key(model, quant)) or c.get(_key(model, None))
 
 
 def reset_cache(data=None):
     """Tests: replace the in-memory cache (None = read the file again)."""
     global _cache
     _cache = data
+    _failed.clear()
+
+
+def failed(model, quant):
+    """True if reading this model's header already failed in this run."""
+    return (getattr(model, "hf_repo", "").lower(), quant) in _failed
 
 
 # ---------------------------------------------------------------- GGUF header
@@ -273,22 +281,22 @@ def lookup(model, quant):
     if is_known(model, quant):
         return cost(model, quant)
     repo = getattr(model, "hf_repo", "")
-    if not repo or not quant:
+    if not repo or not quant or failed(model, quant):
         return None
     try:
         fname = _file_for(repo, quant)
         meta = _fetch_header(repo, fname) if fname else None
-    except (urllib.error.URLError, OSError, ValueError, struct.error):
-        meta = None
-    c = kv_cost(meta) if meta else None
+        c = kv_cost(meta) if meta else None
+    except Exception:  # network, a broken header: fall back to the old rule, never crash the pick
+        c = None
     if c and (c[0] or c[1]):
-        cache = _load()
-        cache[_key(model, quant)] = list(c)
-        cache[_key(model, None)] = list(c)  # same architecture for every quant
-        if _family_key(model):
-            cache[_family_key(model)] = list(c)
+        with _lock:
+            cache = _load()
+            cache[_key(model, quant)] = list(c)
+            cache[_key(model, None)] = list(c)  # same architecture for every quant
         _save()
         return c
+    _failed.add((repo.lower(), quant))
     return None
 
 
