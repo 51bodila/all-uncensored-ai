@@ -1,0 +1,147 @@
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from uai import detect  # noqa: E402
+
+
+class ProfileTests(unittest.TestCase):
+    EXPECTED = {
+        "laptop-8gb": ("cpu", 4.8),
+        "laptop-16gb": ("cpu", 9.6),
+        "rtx3060": ("gpu", 12.0),
+        "rtx4090": ("gpu", 24.0),
+        "mac-16gb": ("unified", 12.0),
+        "mac-32gb": ("unified", 24.0),
+        "mac-64gb": ("unified", 48.0),
+    }
+    KEYS = ("os", "arch", "cpu", "cores", "ram_gb", "free_disk_gb", "gpus", "mode", "budget_gb")
+
+    def test_all_profiles_present(self):
+        self.assertEqual(set(detect.PROFILES), set(self.EXPECTED))
+
+    def test_profile_mode_and_budget(self):
+        for name, (mode, budget) in self.EXPECTED.items():
+            hw = detect.detect(name)
+            self.assertEqual(hw["mode"], mode, name)
+            self.assertAlmostEqual(hw["budget_gb"], budget, places=3, msg=name)
+            self.assertEqual(hw["free_disk_gb"], 500.0)
+            self.assertEqual(hw["profile"], name)
+            for k in self.KEYS:
+                self.assertIn(k, hw)
+
+    def test_rtx_profiles_ram_and_vram(self):
+        hw = detect.detect("rtx3060")
+        self.assertEqual(hw["ram_gb"], 32.0)
+        self.assertEqual(hw["vram_gb"], 12.0)
+        self.assertEqual(hw["gpus"][0]["vendor"], "nvidia")
+        self.assertEqual(detect.detect("rtx4090")["ram_gb"], 64.0)
+
+    def test_unknown_profile(self):
+        with self.assertRaises(ValueError):
+            detect.detect("toaster")
+
+    def test_profiles_are_not_mutated(self):
+        detect.detect("rtx3060")["gpus"].append({"vendor": "x"})
+        self.assertEqual(len(detect.detect("rtx3060")["gpus"]), 1)
+
+
+class BudgetRuleTests(unittest.TestCase):
+    def test_small_gpu_counts_as_cpu(self):
+        hw = detect.finish({"ram_gb": 16.0, "gpus": [{"vendor": "nvidia", "name": "GT 1030", "vram_gb": 2.0}]})
+        self.assertEqual(hw["mode"], "cpu")
+        self.assertAlmostEqual(hw["budget_gb"], 9.6)
+        self.assertTrue(any("under 4 GB" in n for n in hw["notes"]))
+
+    def test_gpu_exactly_4gb_is_gpu(self):
+        hw = detect.finish({"ram_gb": 16.0, "gpus": [{"vendor": "nvidia", "name": "x", "vram_gb": 4.0}]})
+        self.assertEqual(hw["mode"], "gpu")
+        self.assertEqual(hw["budget_gb"], 4.0)
+
+    def test_multi_gpu_sums_and_notes(self):
+        g = {"vendor": "nvidia", "name": "RTX 3060", "vram_gb": 12.0}
+        hw = detect.finish({"ram_gb": 64.0, "gpus": [dict(g), dict(g)]})
+        self.assertEqual(hw["budget_gb"], 24.0)
+        self.assertTrue(any("2 GPUs" in n for n in hw["notes"]))
+
+    def test_mixed_vendors_counts_biggest_vendor(self):
+        hw = detect.finish({"ram_gb": 32.0, "gpus": [
+            {"vendor": "nvidia", "name": "RTX 4070", "vram_gb": 12.0},
+            {"vendor": "amd", "name": "RX 6600", "vram_gb": 8.0}]})
+        self.assertEqual(hw["budget_gb"], 12.0)
+
+    def test_apple_silicon_75_percent(self):
+        hw = detect.finish({"ram_gb": 24.0, "gpus": [], "apple_silicon": True})
+        self.assertEqual(hw["mode"], "unified")
+        self.assertEqual(hw["budget_gb"], 18.0)
+        self.assertNotIn("apple_silicon", hw)
+
+
+class ParserTests(unittest.TestCase):
+    def test_nvidia_smi(self):
+        out = "NVIDIA GeForce RTX 3060, 12288\nNVIDIA GeForce RTX 3090, 24576\nNVIDIA GB10, [N/A]\n\n"
+        gpus = detect.parse_nvidia_smi(out)
+        self.assertEqual([g["vram_gb"] for g in gpus], [12.0, 24.0])
+        self.assertEqual(gpus[0]["name"], "NVIDIA GeForce RTX 3060")
+        self.assertEqual(detect.parse_nvidia_smi(None), [])
+
+    def test_windows_registry_entries(self):
+        entries = [
+            {"name": "NVIDIA GeForce RTX 4080", "qw": 17171480576, "dw": 4293918720},
+            {"name": "AMD Radeon RX 7900 XTX", "qw": None, "dw": [0, 0, 0, 0, 6, 0, 0, 0]},
+            {"name": "Microsoft Basic Display Adapter", "qw": None, "dw": None},
+            {"name": None, "qw": 123},
+        ]
+        gpus = detect.parse_windows_adapters(entries)
+        self.assertEqual(len(gpus), 2)
+        self.assertEqual(gpus[0]["vendor"], "nvidia")
+        self.assertAlmostEqual(gpus[0]["vram_gb"], 16.0, places=1)
+        self.assertEqual(gpus[1]["vendor"], "amd")
+        self.assertAlmostEqual(gpus[1]["vram_gb"], 24.0, places=1)
+
+    def test_amd_sysfs(self):
+        with tempfile.TemporaryDirectory() as d:
+            dev = Path(d, "card0", "device")
+            dev.mkdir(parents=True)
+            (dev / "mem_info_vram_total").write_text(str(16 * 1024 ** 3))
+            (dev / "vendor").write_text("0x1002\n")
+            Path(d, "card0-DP-1").mkdir()
+            other = Path(d, "card1", "device")
+            other.mkdir(parents=True)
+            (other / "vendor").write_text("0x8086\n")
+            gpus = detect._amd_linux(d)
+        self.assertEqual(gpus, [{"vendor": "amd", "name": "AMD Radeon GPU", "vram_gb": 16.0}])
+
+    def test_vendor_of(self):
+        self.assertEqual(detect.vendor_of("NVIDIA GeForce RTX 3060"), "nvidia")
+        self.assertEqual(detect.vendor_of("AMD Radeon RX 6800"), "amd")
+        self.assertEqual(detect.vendor_of("Intel(R) Arc(TM) A770"), "intel")
+
+
+class RealDetectTests(unittest.TestCase):
+    def test_real_detect_never_raises(self):
+        hw = detect.detect()
+        self.assertIn(hw["mode"], ("gpu", "unified", "cpu"))
+        self.assertIsInstance(hw["gpus"], list)
+        self.assertGreaterEqual(hw["budget_gb"], 0)
+        self.assertIsNone(hw["profile"])
+
+    def test_models_dir_env(self):
+        old = os.environ.get("OLLAMA_MODELS")
+        os.environ["OLLAMA_MODELS"] = os.path.join(tempfile.gettempdir(), "uai-test-models")
+        try:
+            self.assertEqual(str(detect.models_dir()), os.environ["OLLAMA_MODELS"])
+            self.assertIsNotNone(detect.free_disk_gb())
+        finally:
+            if old is None:
+                del os.environ["OLLAMA_MODELS"]
+            else:
+                os.environ["OLLAMA_MODELS"] = old
+
+
+if __name__ == "__main__":
+    unittest.main()

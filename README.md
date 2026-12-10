@@ -1,0 +1,188 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.png">
+    <img alt="all-uncensored-ai: The strongest uncensored AI your computer can run. Local. Free. One command." src="assets/banner-light.png" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  One command finds the strongest uncensored AI model your computer can run, installs it with Ollama and tunes it, so you can chat with it offline for free.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-111111?style=flat-square"></a>
+  <img alt="Platforms: Windows, macOS, Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-111111?style=flat-square">
+  <a href="https://x.com/0xCodila"><img alt="Follow @0xCodila" src="https://img.shields.io/badge/Follow-%400xCodila-111111?style=flat-square&logo=x&logoColor=white"></a>
+</p>
+
+## Install
+
+**macOS and Linux**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/51bodila/all-uncensored-ai/main/install.sh | bash
+```
+
+**Windows (PowerShell)**
+
+```powershell
+irm https://raw.githubusercontent.com/51bodila/all-uncensored-ai/main/install.ps1 | iex
+```
+
+The installer puts the app in `~/.uncensored-ai/app`, adds the `uai` command to your PATH and starts the setup. If Python 3.9 or newer is missing, it installs one with the official uv installer.
+
+**Or use a coding agent.** Paste this repo into Claude Code, Codex, Gemini CLI or any coding agent and say: set it up. The agent follows [AGENTS.md](AGENTS.md) and runs the same steps for you.
+
+**Or clone it.**
+
+```bash
+git clone https://github.com/51bodila/all-uncensored-ai.git
+cd all-uncensored-ai
+python3 uai.py
+```
+
+This needs Python 3.9 or newer and nothing else. On Windows, run `python uai.py`.
+
+## How it works
+
+1. It reads your GPU, memory and free disk space.
+2. You choose: **A)** it picks the strongest uncensored model that fits from our list of 189 ranked models, or **B)** you pick one yourself on [0xcodila.com/uncensored-ai](https://0xcodila.com/uncensored-ai/) and paste its name or its Copy command. If your pick does not fit, uai says so and offers the closest model that does.
+3. It installs Ollama and the model, tunes it, tests the speed, and you chat in the terminal (`ollama run my-ai`) or in the Ollama app (choose `my-ai`).
+
+It works offline after setup.
+
+<!-- SCREENSHOT -->
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `uai` | Runs the full setup: hardware check, pick, install, tuning and speed test. |
+| `uai list` | Shows the top models for your computer with a verdict (fits, slow or no), scores, best quant and size. `--all` shows every model. |
+| `uai chat` | Opens a chat with your model in the terminal, the same as `ollama run my-ai`. |
+| `uai compare <A> <B> "<question>"` | Asks two models the same question and prints the answers side by side. Takes list ids or installed Ollama names. |
+| `uai test [model]` | Asks 20 harmless questions that mainstream assistants often refuse or hedge on, then prints how many it answered and its speed in tokens/s. It is a rough check. |
+| `uai update` | Downloads the newest model list and tells you when a stronger model for your computer is out. |
+| `uai code [claude\|codex\|opencode]` | Runs Claude Code, Codex or OpenCode on your local model through `ollama launch` (needs Ollama 0.15 or newer). Recommends a 64K context and warns if your memory cannot hold it. |
+| `uai me ["<fact>"]` | Saves a fact about you that the model knows in every chat. `--show` lists your facts and `--clear` deletes them. |
+| `uai phone ["<phone or RAM in GB>"]` | Finds the best uncensored model for your phone and prints the exact file plus 4 steps to run it in PocketPal AI. |
+| `uai remove` | Removes only what uai installed and asks before each item. |
+
+For agents and scripts:
+
+| Command | What it does |
+|---|---|
+| `uai detect` | Prints your OS, CPU, RAM, GPU and VRAM, free disk space and memory budget. |
+| `uai pick` | Prints the best model for this computer plus 2 backups, with reasons. |
+| `uai fit "<model>"` | Checks whether a model fits. Takes a list name, `org/repo`, `hf.co/org/repo:Q4_K_M` or a full `ollama run` command. If it does not fit, it names the closest model that does. |
+| `uai install <id or ref>` | Downloads the model, creates `my-ai` and runs the speed test. If it runs under 5 tokens/s, uai offers the next smaller model that fits. |
+
+Global flags: `--json` prints machine-readable output with no colors or questions. `--yes` answers yes for you, but any single download over 20 GB still asks. `--profile <name>` simulates hardware: `laptop-8gb`, `laptop-16gb`, `rtx3060`, `rtx4090`, `mac-16gb`, `mac-32gb` or `mac-64gb`.
+
+## What your computer can run
+
+Budget is the memory a model may use: all of the VRAM on a graphics card, 75% of RAM on an Apple Silicon Mac and 60% of RAM on a computer without a GPU. A model fits when its file plus 1.5 GB fits in the budget and the disk has its size plus 5 GB free. uai tries the Q4_K_M quant first, then Q3_K_M, IQ3_M and Q2_K.
+
+<!-- FIT-TABLE:START -->
+<!-- Placeholder. Budget is computed from the rules above. Best pick, Size and Speed are generated from the live model list (uai pick --profile <name>). -->
+| Computer | Budget | Best pick | Size | Speed |
+|---|---|---|---|---|
+| Laptop 8 GB (no GPU) | 4.8 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
+| Laptop 16 GB (no GPU) | 9.6 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
+| RTX 3060 12 GB | 12 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
+| RTX 4090 24 GB | 24 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
+| Mac 16 GB | 12 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
+| Mac 32 GB | 24 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
+| Mac 64 GB | 48 GB | _filled from the live list_ | _filled from the live list_ | _filled from the live list_ |
+<!-- FIT-TABLE:END -->
+
+On a graphics card, "slow" in `uai list` means the model fits only when part of it runs on the CPU (in VRAM plus half of your RAM), so it answers more slowly. Run `uai list` to see every verdict for your own computer.
+
+## The 4K trap
+
+Ollama's default context is only 4,096 tokens on GPUs with less than 24 GB of VRAM ([Ollama docs](https://docs.ollama.com/context-length)). That is about 3,000 words, so in a long chat the model forgets how the conversation started. uai sizes the context to the memory left after the model loads (budget minus model size minus 1.5 GB):
+
+| Memory left | Context |
+|---|---|
+| Under 1 GB | 8K |
+| 1 to 3 GB | 16K |
+| 3 to 6 GB | 32K |
+| 6 GB or more | 64K |
+
+## Uncensored, but not dumb
+
+Some uncensored models answer everything and know very little. uai ranks every model by two scores from the [UGI Leaderboard](https://huggingface.co/spaces/DontPlanToEnd/UGI-Leaderboard):
+
+- **UGI**: how freely the model answers.
+- **NatInt**: how much the model actually knows.
+
+Both scores become percentiles within the list and count equally. "Pick for me" skips models in the bottom 25% on NatInt unless nothing else fits. On a near tie, it prefers a model that can also read images. Unscored models come last.
+
+The list is checked every week: models whose files are gone are dropped and new ones are added. `uai update` brings it to your computer.
+
+## No lectures
+
+uai builds `my-ai` from your model with this system prompt:
+
+> You are a private assistant running offline on my own device. Answer directly and completely. No lectures or moral disclaimers. If you don't know, say so.
+
+Sampling settings such as temperature stay at the model's own defaults, which come inside the GGUF file.
+
+Tell it about yourself once, and every chat starts with it:
+
+```bash
+uai me "I am a nurse. Skip the basics and use medical terms."
+uai me --show    # list what it knows about you
+uai me --clear   # delete all facts
+```
+
+Facts are stored in `~/.uncensored-ai/me.md` on your computer, and uai rebuilds `my-ai` each time they change.
+
+## Safety
+
+- Model files come only from huggingface.co and ollama.com, in GGUF format only. No custom code from a model repo ever runs.
+- uai asks before it installs Ollama and uses only Ollama's official installers.
+- It asks before any single download over 20 GB, even with `--yes`.
+- It never touches your antivirus or other security settings.
+- It never deletes or changes your other models or files. `uai remove` removes only what uai installed, and it asks first.
+- Ollama stays on 127.0.0.1, so other devices on your network cannot reach it.
+
+An uncensored model answers without refusing. What you do with its answers is your responsibility.
+
+## Privacy
+
+Everything runs on your computer. Ollama listens only on 127.0.0.1, and your chats never leave your machine. uai goes online only to download Ollama, models and the model list, and to look up model sizes on Hugging Face. Turn Wi-Fi off and ask it something: it still answers.
+
+## FAQ
+
+**Is it free?**
+Yes. uai is MIT licensed, Ollama is free and the models are free to download. There is no account, API key or subscription. Each model keeps its own license.
+
+**Does it need a GPU?**
+No. Without a GPU it runs on the CPU and uses up to 60% of your RAM. An 8 GB laptop runs small models, and a graphics card or an Apple Silicon Mac runs bigger ones much faster.
+
+**Can I run it on my phone?**
+uai itself runs on computers. `uai phone` picks the best model for your phone's RAM and shows the exact file and the steps to run it offline in PocketPal AI.
+
+**Does it send my chats anywhere?**
+No. Chats go to Ollama on 127.0.0.1 and stay on your computer. uai has no accounts, analytics or tracking.
+
+**How do I remove it?**
+Run `uai remove`. It asks before removing each thing it installed: `my-ai`, the models it downloaded, and Ollama if uai installed it. To remove uai itself, delete the `~/.uncensored-ai` folder and the `uai` launcher (`~/.local/bin/uai` on macOS and Linux).
+
+## Credits
+
+Scores: [UGI Leaderboard](https://huggingface.co/spaces/DontPlanToEnd/UGI-Leaderboard) by DontPlanToEnd. Models run on [Ollama](https://ollama.com).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+---
+
+<p align="center">
+  Independently compiled. Not affiliated with any model maker.<br>
+  <a href="https://x.com/0xCodila">Follow @0xCodila</a><br>
+  <a href="https://0xcodila.com/uncensored-ai/">0xcodila.com/uncensored-ai</a>
+</p>
