@@ -186,7 +186,7 @@ Some uncensored models answer everything and know very little. uai ranks every m
 
 Both scores become percentiles within the list and count equally. "Pick for me" skips models in the bottom 25% on NatInt unless nothing else fits. On a near tie, it prefers a model that can also read images. Unscored models come last.
 
-Every Monday a GitHub Action reloads the list and drops models whose files are gone from Hugging Face. New models are added to the list by hand for now. `uai update` brings the newest list to your computer.
+Every Monday a GitHub Action refreshes the list: it reads the newest UGI Leaderboard scores, searches Hugging Face for new uncensored GGUF builds and new official models, adds them with their real file sizes (new models without scores are marked as not scored yet), and drops models whose files are gone. The site 0xcodila.com/uncensored-ai reads the same list. `uai update` brings it to your computer.
 
 <p align="center">
   <picture>
