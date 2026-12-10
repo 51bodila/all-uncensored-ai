@@ -803,7 +803,10 @@ def finalize(doc, models, stats_date=None):
         out = []
         for line in page["stats"]:
             if re.match(r"^\d+ models\b", line):
-                line = re.sub(r"^\d+", str(len(models)), line)
+                unc = sum(1 for m in models if m.get("kind", "uncensored") != "original")
+                if int(re.match(r"^(\d+)", line).group(1)) != len(models) or "uncensored and" in line:
+                    line = ("%d models: %d uncensored and %d originals from their makers"
+                            % (len(models), unc, len(models) - unc))
             elif re.match(r"^\d+ ready to use by API", line):
                 line = re.sub(r"^\d+", str(sum(1 for m in models if m.get("api"))), line)
             elif stats_date and line.startswith("Scores from the UGI Leaderboard"):
