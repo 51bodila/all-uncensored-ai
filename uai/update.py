@@ -7,11 +7,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from uai import fit, modelfile, ollama, state, ui
+from uai import REPO_MODELS_URL, SITE_MODELS_URL, fit, modelfile, ollama, state, ui
 from uai import models as models_mod
 
-PRIMARY_URL = "https://raw.githubusercontent.com/51bodila/all-uncensored-ai/main/data/models.json"
-FALLBACK_URL = "https://0xcodila.com/uncensored-ai/models.json"
+PRIMARY_URL = REPO_MODELS_URL
+FALLBACK_URL = SITE_MODELS_URL
 MAX_BYTES = 20 * 1024 * 1024
 
 
