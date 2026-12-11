@@ -374,8 +374,14 @@ def _looks_like_model(d):
     if not isinstance(d, dict):
         return False
     f = {_nk(k): v for k, v in d.items()}
-    if any(isinstance(f.get(k), list) for k in _CONTAINER_KEYS):
-        return False
+    for key in _CONTAINER_KEYS:
+        value = f.get(key)
+        if isinstance(value, list):
+            return False
+        if isinstance(value, dict) and any(
+                isinstance(child, dict) and _get(_flat(child), K_NAME + K_REPO + K_CMD)
+                for child in value.values()):
+            return False
     has_name = any(isinstance(f.get(k), str) and f.get(k) for k in K_NAME)
     has_repo = any(isinstance(f.get(k), str) and "/" in f.get(k) for k in K_REPO + K_CMD)
     return has_name or has_repo
