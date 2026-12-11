@@ -8,7 +8,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_features_common import Args, FeatureTest, make_model, state  # noqa: E402
 
-from uai import fit, ollama, update  # noqa: E402
+from uai import REPO_MODELS_URL, SITE_MODELS_URL, fit, ollama, update  # noqa: E402
 
 OLD = make_model("old-8b", name="Old 8B", hf_repo="test-org/old-8b-GGUF", quants={"Q4_K_M": 5.0}, ugi=30, natint=30)
 NEW = make_model("new-12b", name="New 12B", hf_repo="test-org/new-12b-GGUF", quants={"Q4_K_M": 7.5}, ugi=50, natint=45)
@@ -49,6 +49,8 @@ class FetchTests(FeatureTest):
         self.assertEqual(update.PRIMARY_URL,
                          "https://raw.githubusercontent.com/51bodila/all-uncensored-ai/main/data/models.json")
         self.assertEqual(update.FALLBACK_URL, "https://0xcodila.com/uncensored-ai/models.json")
+        self.assertEqual(update.PRIMARY_URL, REPO_MODELS_URL)
+        self.assertEqual(update.FALLBACK_URL, SITE_MODELS_URL)
 
     def test_bad_primary_then_bad_fallback(self):
         with self.assertRaises(update.UpdateError):
