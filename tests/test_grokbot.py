@@ -192,10 +192,49 @@ class HelperTests(unittest.TestCase):
     def test_release_asset_names(self):
         with mock.patch("platform.system", return_value="Windows"), mock.patch("platform.machine", return_value="AMD64"):
             self.assertEqual(grokbot.cloudflared_asset(), "cloudflared-windows-amd64.exe")
+        with mock.patch("platform.system", return_value="Windows"), mock.patch("platform.machine", return_value="ARM64"):
+            self.assertEqual(grokbot.cloudflared_asset(), "cloudflared-windows-amd64.exe")
         with mock.patch("platform.system", return_value="Darwin"), mock.patch("platform.machine", return_value="arm64"):
             self.assertEqual(grokbot.cloudflared_asset(), "cloudflared-darwin-arm64.tgz")
         with mock.patch("platform.system", return_value="Linux"), mock.patch("platform.machine", return_value="x86_64"):
             self.assertEqual(grokbot.cloudflared_asset(), "cloudflared-linux-amd64")
+
+    def test_release_is_pinned_with_checksums(self):
+        self.assertNotIn("/latest/", grokbot.RELEASES)
+        self.assertIn(grokbot.CLOUDFLARED_VERSION, grokbot.RELEASES)
+        for name, digest in grokbot.CLOUDFLARED_SHA256.items():
+            with self.subTest(asset=name):
+                self.assertRegex(digest, r"^[0-9a-f]{64}$")
+        for system, machine in (("Windows", "AMD64"), ("Windows", "ARM64"), ("Darwin", "x86_64"),
+                                ("Darwin", "arm64"), ("Linux", "x86_64"), ("Linux", "aarch64")):
+            with mock.patch("platform.system", return_value=system), \
+                    mock.patch("platform.machine", return_value=machine):
+                self.assertIn(grokbot.cloudflared_asset(), grokbot.CLOUDFLARED_SHA256)
+
+    def test_wrong_checksum_is_rejected(self):
+        class Response:
+            sent = False
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self, n=-1):
+                if self.sent:
+                    return b""
+                self.sent = True
+                return b"not the pinned cloudflared release"
+
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(state, "HOME", Path(d)), \
+                mock.patch.object(grokbot, "cloudflared_exe", return_value=None), \
+                mock.patch.object(grokbot.ui, "ask_yes_no", return_value=True), \
+                mock.patch.object(grokbot.urllib.request, "urlopen", return_value=Response()):
+            with self.assertRaisesRegex(RuntimeError, "checksum"):
+                grokbot.install_cloudflared(assume_yes=True)
+            self.assertFalse(grokbot._local_cloudflared().exists())
 
     def test_free_port_skips_a_busy_one(self):
         import socket
