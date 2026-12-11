@@ -104,7 +104,7 @@ def cmd(args, hw, models):
                        "hint": "run uai remove (asks before each) or add --yes"})
         return 0
 
-    removed, kept = [], []
+    removed, kept, failed = [], [], []
     for item in items:
         if item["kind"] == "ollama":
             # removing Ollama affects every model, so always ask, even with --yes
@@ -126,13 +126,14 @@ def cmd(args, hw, models):
                 ui.ok("Removed %s." % item["label"])
         else:
             kept.append(item["label"])
+            failed.append(item["label"])
             if not js:
                 ui.warn("Could not remove %s." % item["label"])
     if js:
-        ui.print_json({"ok": True, "removed": removed, "kept": kept})
+        ui.print_json({"ok": not failed, "removed": removed, "kept": kept, "failed": failed})
     elif modelfile.me_path().exists():
         ui.info("Your facts in %s were kept. Delete them with: uai me --clear" % modelfile.me_path())
-    return 0
+    return 1 if failed else 0
 
 
 def _ours(name, st):
