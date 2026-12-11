@@ -10,6 +10,7 @@ Keys (other modules may add more, unknown keys are kept as they are):
 import copy
 import json
 import os
+import tempfile
 from pathlib import Path
 
 
@@ -67,9 +68,17 @@ def save(d):
     """Write the state atomically (temp file, then rename)."""
     p = path()
     ensure_home()
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps(d, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
-    os.replace(str(tmp), str(p))
+    fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp", dir=str(p.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(d, f, indent=2, sort_keys=True, default=str)
+            f.write("\n")
+        os.replace(tmp, str(p))
+    finally:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
 
 
 def update(**values):
