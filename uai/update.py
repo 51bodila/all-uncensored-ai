@@ -27,8 +27,15 @@ def list_path():
     return Path(state.HOME) / "models.json"
 
 
+def _cache_bust(url):
+    """raw.githubusercontent can serve a stale file from its CDN; a changing query bypasses it."""
+    sep = "&" if "?" in url else "?"
+    return "%s%sv=%d" % (url, sep, time.time())
+
+
 def _download(url, timeout=30):
-    req = urllib.request.Request(url, headers={"User-Agent": "uncensored-ai", "Accept": "application/json"})
+    req = urllib.request.Request(_cache_bust(url), headers={
+        "User-Agent": "uncensored-ai", "Accept": "application/json", "Cache-Control": "no-cache"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = resp.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
