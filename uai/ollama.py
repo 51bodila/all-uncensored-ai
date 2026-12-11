@@ -360,13 +360,13 @@ def _spawn_serve(path, system):
     """Run `ollama serve` in the background, its output in HOME/ollama-serve.log."""
     home = Path(state.HOME)
     home.mkdir(parents=True, exist_ok=True)
-    log = open(str(home / "ollama-serve.log"), "ab")
-    kwargs = {"stdout": log, "stderr": log, "stdin": subprocess.DEVNULL}
-    if system == "Windows":
-        kwargs["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | NEW_PROCESS_GROUP
-    else:
-        kwargs["start_new_session"] = True
-    subprocess.Popen([path, "serve"], **kwargs)
+    with open(str(home / "ollama-serve.log"), "ab") as log:
+        kwargs = {"stdout": log, "stderr": log, "stdin": subprocess.DEVNULL}
+        if system == "Windows":
+            kwargs["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | NEW_PROCESS_GROUP
+        else:
+            kwargs["start_new_session"] = True
+        subprocess.Popen([path, "serve"], **kwargs)
 
 
 def start_server(wait_s=30):
