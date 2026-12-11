@@ -1,11 +1,13 @@
 import json
 import os
+from io import BytesIO
 import tempfile
 import threading
 import time
 import unittest
 import urllib.error
 import urllib.request
+from urllib.error import HTTPError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -161,6 +163,14 @@ class AskModelTests(unittest.TestCase):
         text, _, _ = grokbot.ask_model("my-ai", grokbot.build_messages("hi"))
         self.assertEqual(text, "Hello there")
         self.assertNotIn("think", self.srv.last)
+
+    def test_closes_the_error_body(self):
+        fp = BytesIO(b'{"error": "boom"}')
+        err = HTTPError("http://127.0.0.1/api/chat", 500, "boom", {}, fp)
+        with mock.patch.object(grokbot, "_no_proxy_open", side_effect=err):
+            with self.assertRaises(grokbot.ollama.OllamaError):
+                grokbot.ask_model("my-ai", grokbot.build_messages("hi"))
+        self.assertTrue(fp.closed)
 
     def test_stops_at_the_time_limit(self):
         text, _, cut = grokbot.ask_model("my-ai", grokbot.build_messages("hi"), limit_s=0.15)

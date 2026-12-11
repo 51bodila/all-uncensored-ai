@@ -183,6 +183,8 @@ def ask_model(model, messages, think=False, limit_s=READ_LIMIT_S):
             msg = json.loads(e.read().decode("utf-8", "replace")).get("error") or str(e)
         except Exception:
             msg = str(e)
+        finally:
+            e.close()
         if think is not None and "think" in msg.lower():
             return ask_model(model, messages, think=None, limit_s=limit_s)  # model has no thinking switch
         raise ollama.OllamaError(msg)
@@ -691,6 +693,8 @@ def _post(url, payload, key=None, timeout=100):
             return e.code, json.loads(e.read().decode("utf-8", "replace") or "{}")
         except ValueError:
             return e.code, {}
+        finally:
+            e.close()
 
 
 def doctor_checks(url, key, inbox):
