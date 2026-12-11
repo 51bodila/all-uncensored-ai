@@ -620,7 +620,10 @@ def missing_repos(list_path):
         data = json.loads(status.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return set()
-    return {str(r).lower() for r in (data.get("missing") or []) if r}
+    missing = data.get("missing") if isinstance(data, dict) else None
+    if not isinstance(missing, list):
+        return set()
+    return {r.lower() for r in missing if isinstance(r, str) and r}
 
 
 def drop_missing(models, list_path):
