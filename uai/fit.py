@@ -393,9 +393,12 @@ def hf_lookup(repo, timeout=HF_TIMEOUT):
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as e:
-        if e.code in (401, 403, 404):
-            raise LookupFailed("not_found", "%s was not found on Hugging Face (or it is private)" % repo)
-        raise LookupFailed("error", "Hugging Face answered HTTP %s" % e.code)
+        try:
+            if e.code in (401, 403, 404):
+                raise LookupFailed("not_found", "%s was not found on Hugging Face (or it is private)" % repo)
+            raise LookupFailed("error", "Hugging Face answered HTTP %s" % e.code)
+        finally:
+            e.close()
     except (urllib.error.URLError, OSError) as e:
         raise LookupFailed("offline", "could not reach Hugging Face (%s)" % getattr(e, "reason", e))
     except ValueError:

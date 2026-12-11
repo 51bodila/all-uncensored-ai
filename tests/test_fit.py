@@ -1,7 +1,9 @@
 import sys
 import unittest
+from io import BytesIO
 from pathlib import Path
 from unittest import mock
+from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -262,6 +264,14 @@ class FitQueryTests(unittest.TestCase):
             r = self.q("o/m-GGUF", online=False)
         look.assert_not_called()
         self.assertEqual((r["label"], r["quant"]), ("unknown", "Q4_K_M"))
+
+    def test_hf_lookup_closes_the_error_body(self):
+        fp = BytesIO(b"")
+        err = HTTPError("https://huggingface.co/api/models/o/r", 404, "gone", {}, fp)
+        with mock.patch.object(fit.urllib.request, "urlopen", side_effect=err):
+            with self.assertRaises(fit.LookupFailed):
+                fit.hf_lookup("o/r")
+        self.assertTrue(fp.closed)
 
     def test_hf_not_found(self):
         with mock.patch.object(fit, "hf_lookup", side_effect=fit.LookupFailed("not_found", "gone")):
