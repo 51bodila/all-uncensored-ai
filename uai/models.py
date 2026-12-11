@@ -548,9 +548,9 @@ def _kind(v):
 def normalize(raw):
     """Raw site JSON (any shape above) -> list[Model]. Unknown entries are skipped, ids are unique."""
     if isinstance(raw, (bytes, bytearray)):
-        raw = raw.decode("utf-8", "replace")
+        raw = raw.decode("utf-8-sig", "replace")
     if isinstance(raw, str):
-        raw = json.loads(raw)
+        raw = json.loads(raw.lstrip("\ufeff"))
     out, seen = [], set()
     for item, hint in _iter_items(raw):
         try:
