@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-from uai import grokbot, ollama, state
+from uai import grokbot, state
 
 
 def _post(port, payload, key=None, path="/ask"):

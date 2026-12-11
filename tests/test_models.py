@@ -441,8 +441,10 @@ if __name__ == "__main__":
 
 class DropMissingTest(unittest.TestCase):
     def test_skips_repos_marked_missing(self):
-        import json, tempfile
+        import json
+        import tempfile
         from pathlib import Path
+
         from uai import models as M
         with tempfile.TemporaryDirectory() as d:
             lst = Path(d) / "models.json"
@@ -455,6 +457,7 @@ class DropMissingTest(unittest.TestCase):
     def test_no_status_file_keeps_all(self):
         import tempfile
         from pathlib import Path
+
         from uai import models as M
         with tempfile.TemporaryDirectory() as d:
             keep = M.Model(id="a", name="A", hf_repo="org/kept-GGUF")
