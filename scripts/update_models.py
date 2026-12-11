@@ -280,6 +280,10 @@ COMPUTER_QUANTS = ("Q4_K_M", "Q3_K_M", "IQ3_M", "Q2_K")
 PHONE_QUANTS = ("Q4_K_M", "Q4_K_S", "IQ4_XS", "Q3_K_M", "Q3_K_S", "IQ3_M", "Q2_K")
 PHONE_MAX_GB = 8.0          # a phone-sized quant file must be at most this big
 PHONE_MAX_PARAMS_B = 9.0    # models up to this size also go to the phone list
+LAPTOP_8GB_MEMORY_GB = 8.0  # the page's "8 GB laptop" stat: 8 GB of graphics/Mac memory
+PHONE_8GB_RAM_GB = 8.0      # the page's "8 GB phone" stat
+COMPUTER_FIT_OVERHEAD_GB = 1.5  # same overhead as the site's fit rule (file + 1.5 GB)
+PHONE_FIT_SHARE = 0.45      # same rule as the site: a phone quant must be at most 45% of memory
 MIN_ANSWERS = 7.0           # computer models need W/10 >= 7 when scored
 MIN_UGI = 25.0              # lowest UGI in the current list
 MIN_DOWNLOADS = 20000       # unscored models need traction (or MIN_LIKES)
@@ -776,6 +780,39 @@ def link_pairs(models):
             m["pair"] = best[k]["id"]
 
 
+def _quant_sizes(model):
+    """Positive file sizes (GB) of one entry's quants, in either site shape:
+    {"Q4_K_M": [size, parts]} or {"Q4_K_M": size}."""
+    out = []
+    for value in (model.get("qs") or {}).values():
+        if isinstance(value, bool):
+            continue
+        if isinstance(value, (list, tuple)) and value:
+            value = value[0]
+        if isinstance(value, (int, float)) and value > 0:
+            out.append(float(value))
+    return out
+
+
+def fits_laptop_8gb(model):
+    """True if any quant runs on an 8 GB laptop, by the site's rule: file + 1.5 GB fits memory."""
+    sizes = _quant_sizes(model)
+    return bool(sizes) and min(sizes) + COMPUTER_FIT_OVERHEAD_GB <= LAPTOP_8GB_MEMORY_GB + 1e-9
+
+
+def fits_phone_8gb(model):
+    """True if any quant fits an 8 GB phone, by the site's rule: file at most 45% of memory."""
+    sizes = _quant_sizes(model)
+    return bool(sizes) and min(sizes) <= PHONE_8GB_RAM_GB * PHONE_FIT_SHARE + 1e-9
+
+
+def fit_counts(models):
+    """(run on an 8 GB laptop, fit an 8 GB phone), the two device counts on the page."""
+    laptop = sum(1 for m in models if m.get("platform") == "computer" and fits_laptop_8gb(m))
+    phone = sum(1 for m in models if m.get("platform") == "phone" and fits_phone_8gb(m))
+    return laptop, phone
+
+
 def finalize(doc, models, stats_date=None):
     """Sort, number, update page counts. Mutates doc."""
     ids = set()
@@ -801,6 +838,7 @@ def finalize(doc, models, stats_date=None):
                 u["count"] = sum(1 for m in models if m.get("platform") == pl and u.get("key") in (m.get("uses") or []))
     page = doc.get("page")
     if isinstance(page, dict) and isinstance(page.get("stats"), list):
+        laptop8, phone8 = fit_counts(models)
         out = []
         for line in page["stats"]:
             if re.match(r"^\d+ models\b", line):
@@ -808,6 +846,10 @@ def finalize(doc, models, stats_date=None):
                 if int(re.match(r"^(\d+)", line).group(1)) != len(models) or "uncensored and" in line:
                     line = ("%d models: %d uncensored and %d originals from their makers"
                             % (len(models), unc, len(models) - unc))
+            elif re.match(r"^\d+ run on an 8 GB laptop", line):
+                line = "%d run on an 8 GB laptop" % laptop8
+            elif re.match(r"^\d+ fit an 8 GB phone", line):
+                line = "%d fit an 8 GB phone" % phone8
             elif re.match(r"^\d+ ready to use by API", line):
                 line = re.sub(r"^\d+", str(sum(1 for m in models if m.get("api"))), line)
             elif stats_date and line.startswith("Scores from the UGI Leaderboard"):
