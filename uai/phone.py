@@ -108,10 +108,12 @@ def parse_query(text):
     m = re.search(r"(\d+(?:\.\d+)?)\s*(?:gb|gib|g)\s*(?:of\s*)?ram\b", t) or re.search(r"\bram\s*:?\s*(\d+(?:\.\d+)?)", t)
     if m:
         explicit = float(m.group(1))
+        if not 1 <= explicit <= 64:
+            explicit = None
     if key:
         plat = "ios" if key.startswith("iphone") else "android"
-        return {"name": key, "ram_gb": explicit or float(ram), "platform": plat, "known": True}
-    ram = explicit or ram_from_text(text)
+        return {"name": key, "ram_gb": explicit if m else float(ram), "platform": plat, "known": True}
+    ram = explicit if m else ram_from_text(text)
     return {"name": (text or "").strip() or None, "ram_gb": ram, "platform": platform_of(text), "known": False}
 
 
