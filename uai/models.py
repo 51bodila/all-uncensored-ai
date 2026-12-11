@@ -656,9 +656,10 @@ def find(query, models):
     nq = _nq(q)
     if not nq:
         return None
-    for m in models:
-        if nq in (_nq(m.id), _nq(m.name), _nq(_repo_short(m)), _nq(m.hf_repo.split("/")[-1] if m.hf_repo else "")):
-            return m
+    exact = [m for m in models if nq in (_nq(m.id), _nq(m.name), _nq(_repo_short(m)),
+                                          _nq(m.hf_repo.split("/")[-1] if m.hf_repo else ""))]
+    if exact:
+        return exact[0] if len(exact) == 1 else None
     if repo:
         return None  # a repo that is not in the list: the caller may ask Hugging Face
     hits = [m for m in models if nq in _nq(m.name) or nq in _nq(m.id) or nq in _nq(_repo_short(m))]
