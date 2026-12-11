@@ -596,9 +596,9 @@ def load_models(quiet=False):
     """(models, source path). Falls through broken or empty files. Warns when using sample data."""
     from uai import ui
     for path in candidate_files():
-        if not path.is_file():
-            continue
         try:
+            if not path.is_file():
+                continue
             models = normalize(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:
             if not quiet:
@@ -609,6 +609,8 @@ def load_models(quiet=False):
         if is_sample(path) and not quiet:
             ui.warn("Using sample data (fictitious test models). Run `uai update` to get the real list.")
         models = drop_missing(models, path)
+        if not models:
+            continue
         return models, str(path)
     return [], ""
 
