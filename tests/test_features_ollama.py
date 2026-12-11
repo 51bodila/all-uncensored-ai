@@ -1,9 +1,12 @@
+import hashlib
 import json
 import os
 import sys
+import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -273,6 +276,70 @@ class InstallTests(FeatureTest):
     def test_update_hint_mentions_official_way(self):
         with mock.patch("platform.system", return_value="Linux"):
             self.assertIn("https://ollama.com/install.sh", ollama.update_hint())
+
+    def test_release_is_pinned(self):
+        self.assertNotIn("/latest/", ollama.PINNED_SCRIPT)
+        self.assertNotIn("/latest/", ollama.PINNED_SETUP)
+        self.assertIn(ollama.OLLAMA_VERSION, ollama.OLLAMA_SUMS_URL)
+
+    def test_expected_sha_parses_ollama_sums(self):
+        with tempfile.TemporaryDirectory() as d:
+            sums = Path(d) / "sha256sum.txt"
+            sums.write_text("a" * 64 + "  ./install.sh\n" + "b" * 64 + "  ./OllamaSetup.exe\n", encoding="utf-8")
+            self.assertEqual(ollama._expected_sha(sums, "install.sh"), "a" * 64)
+            self.assertEqual(ollama._expected_sha(sums, "OllamaSetup.exe"), "b" * 64)
+            with self.assertRaises(ValueError):
+                ollama._expected_sha(sums, "missing")
+
+    def test_verify_sha_rejects_wrong_bytes(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "install.sh"
+            p.write_bytes(b"real installer")
+            good = hashlib.sha256(b"real installer").hexdigest()
+            ollama._verify_sha(p, good)
+            with self.assertRaises(ValueError):
+                ollama._verify_sha(p, "0" * 64)
+
+    def test_script_install_verifies_before_running(self):
+        content = b"real installer"
+        good = hashlib.sha256(content).hexdigest()
+
+        def fake_download(url, dest, timeout=120):
+            if url == ollama.OLLAMA_SUMS_URL:
+                Path(dest).write_text(good + "  ./install.sh\n", encoding="utf-8")
+            else:
+                Path(dest).write_bytes(content)
+            return dest
+
+        calls = {"n": 0}
+
+        def installed():
+            calls["n"] += 1
+            return calls["n"] > 1
+
+        with mock.patch.object(ollama, "installed", side_effect=installed), \
+                mock.patch.object(ollama, "install_plan", return_value=("script", "script", None)), \
+                mock.patch.object(ollama.ui, "ask_yes_no", return_value=True), \
+                mock.patch.object(ollama, "_download", side_effect=fake_download), \
+                mock.patch.object(ollama, "_run", return_value=0) as run:
+            self.assertTrue(self.run_cmd(ollama.ensure_installed, True)[0])
+        self.assertEqual(run.call_args[0][0][0], "sh")
+
+    def test_script_install_refuses_bad_checksum(self):
+        def fake_download(url, dest, timeout=120):
+            if url == ollama.OLLAMA_SUMS_URL:
+                Path(dest).write_text("0" * 64 + "  ./install.sh\n", encoding="utf-8")
+            else:
+                Path(dest).write_bytes(b"tampered")
+            return dest
+
+        with mock.patch.object(ollama, "installed", return_value=False), \
+                mock.patch.object(ollama, "install_plan", return_value=("script", "script", None)), \
+                mock.patch.object(ollama.ui, "ask_yes_no", return_value=True), \
+                mock.patch.object(ollama, "_download", side_effect=fake_download), \
+                mock.patch.object(ollama, "_run") as run:
+            self.assertFalse(self.run_cmd(ollama.ensure_installed, True)[0])
+        run.assert_not_called()
 
 
 class StartServerTests(FeatureTest):
