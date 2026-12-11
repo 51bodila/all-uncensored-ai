@@ -82,10 +82,11 @@ def parse_ref(text):
     "huggingface.co/org/repo", "https://huggingface.co/org/repo/blob/main/x.Q4_K_M.gguf", "org/repo".
     """
     s = (text or "").strip().strip("\"'`").strip()
-    s = re.sub(r"^ollama\s+(?:run|pull)\s+", "", s, flags=re.I).strip()
+    s = re.sub(r"^ollama\s+(?:run|pull)\s+", "", s, flags=re.I).strip().strip("\"'`").strip()
     if not s:
         return None, None
     s = s.split()[0]
+    s = re.split(r"[?#]", s, maxsplit=1)[0]
     m = re.match(r"^(?:https?://)?(?:www\.)?(?:hf\.co|huggingface\.co)/(.+)$", s, re.I)
     path = m.group(1) if m else s
     quant = None
