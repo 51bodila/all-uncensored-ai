@@ -639,30 +639,46 @@ def _repo_short(m):
     return re.sub(r"[-_.]gguf$", "", (m.hf_repo or "").split("/")[-1], flags=re.I)
 
 
-def find(query, models):
-    """Model for a list id, name, repo or pasted Ollama command. None if not found or ambiguous."""
+def _find_hits(query, models):
+    """(matching models, exact). exact=True means id/name/repo matched verbatim."""
     q = (query or "").strip().strip("\"'`")
     if not q:
-        return None
+        return [], False
     repo, _quant = parse_ref(q)
     if repo:
-        for m in models:
-            if m.hf_repo and m.hf_repo.lower() == repo.lower():
-                return m
+        hits = [m for m in models if m.hf_repo and m.hf_repo.lower() == repo.lower()]
+        if hits:
+            return hits, True
     ql = q.lower()
-    for m in models:
-        if ql in (m.id.lower(), m.name.lower(), (m.hf_repo or "").lower()):
-            return m
+    hits = [m for m in models if ql in (m.id.lower(), m.name.lower(), (m.hf_repo or "").lower())]
+    if hits:
+        return hits, True
     nq = _nq(q)
     if not nq:
-        return None
-    for m in models:
-        if nq in (_nq(m.id), _nq(m.name), _nq(_repo_short(m)), _nq(m.hf_repo.split("/")[-1] if m.hf_repo else "")):
-            return m
+        return [], False
+    hits = [m for m in models if nq in (_nq(m.id), _nq(m.name), _nq(_repo_short(m)),
+                                        _nq(m.hf_repo.split("/")[-1] if m.hf_repo else ""))]
+    if hits:
+        return hits, True
     if repo:
-        return None  # a repo that is not in the list: the caller may ask Hugging Face
+        return [], True  # a repo that is not in the list: the caller may ask Hugging Face
     hits = [m for m in models if nq in _nq(m.name) or nq in _nq(m.id) or nq in _nq(_repo_short(m))]
+    return hits, False
+
+
+def find(query, models):
+    """Model for a list id, name, repo or pasted Ollama command. None if not found or ambiguous."""
+    hits, exact = _find_hits(query, models)
+    if not hits:
+        return None
+    if exact:
+        return hits[0]
     return hits[0] if len(hits) == 1 else None
+
+
+def find_all(query, models):
+    """Every model the query matches. More than one means the query is ambiguous."""
+    return _find_hits(query, models)[0]
 
 
 def suggestions(query, models, n=3):

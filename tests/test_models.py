@@ -204,6 +204,12 @@ class FindTests(unittest.TestCase):
         self.assertEqual(f("test-org/unknown-GGUF"), "-")   # repo not in list
         self.assertEqual(f(""), "-")
 
+    def test_find_all_exposes_ambiguous_matches(self):
+        hits = models.find_all("pocket", self.ms)
+        self.assertGreater(len(hits), 1)
+        self.assertIsNone(models.find("pocket", self.ms))
+        self.assertEqual(models.find_all("alpha-9b", self.ms)[0].id, "alpha-9b")
+
     def test_suggestions(self):
         self.assertIn("Alpha 9B Uncensored", models.suggestions("alpha 9b uncensord", self.ms))
 

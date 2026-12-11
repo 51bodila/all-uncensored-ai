@@ -450,6 +450,16 @@ def fit_query(query, models, hw, online=True):
            "ref": None, "num_ctx": None, "verdict": "", "notes": [], "alternative": None, "suggestions": []}
 
     model = models_mod.find(raw, models) if raw else None
+    if model is None and raw:
+        hits = models_mod.find_all(raw, models)
+        if len(hits) > 1:
+            names = [m.name for m in hits[:5]]
+            res["label"] = "ambiguous"
+            res["verdict"] = ("Ambiguous: %r matches %s. Use a model id to choose one."
+                              % (raw, ", ".join(names[:3]) + (" and more" if len(hits) > 3 else "")))
+            res["suggestions"] = names
+            res["candidates"] = [{"id": m.id, "name": m.name} for m in hits[:10]]
+            return res
     if model is not None:
         res["source"] = "list"
     elif repo and online:
