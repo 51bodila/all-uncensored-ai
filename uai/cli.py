@@ -339,14 +339,15 @@ def cmd_pick(args, hw, models, source):
     else:
         both, r, other = None, fit.pick(models, hw, online=online, kind=kind), None
     if args.json:
-        out = {"ok": r["pick"] is not None, "hardware": hw, "source": source, "kind": kind,
+        available = r["pick"] is not None or (other is not None and other["pick"] is not None)
+        out = {"ok": available, "hardware": hw, "source": source, "kind": kind,
                "sample_data": models_mod.is_sample(source)}
         out.update(_pick_json(r, hw))  # "pick" stays the uncensored pick unless --kind original
         if both is not None:
             out["original"] = _pick_json(other, hw)
             out["difference"] = both["difference"]
         ui.print_json(out)
-        return 0 if r["pick"] else 1
+        return 0 if available else 1
     if r["pick"] is None and (other is None or other["pick"] is None):
         for x in r["reasons"]:
             ui.warn(x)
