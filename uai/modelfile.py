@@ -6,6 +6,7 @@ No sampling parameters are set on purpose: the GGUF carries the model's own defa
 
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 from uai import ollama, state, ui
@@ -68,15 +69,19 @@ def context_note(num_ctx):
 
 
 def write_private(path, text):
-    """Write a file only this user can read: the Modelfile holds the person's facts from me.md.
+    """Atomically write a file only this user can read: it holds the person's facts from me.md.
     0600 on macOS/Linux (umask would give 0644); Windows keeps the user-folder permissions."""
-    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(text)
+    path = Path(path)
+    fd, temporary = tempfile.mkstemp(prefix=".%s." % path.name, suffix=".tmp", dir=str(path.parent))
     try:
-        os.chmod(str(path), 0o600)  # a Modelfile written by an older uai
-    except OSError:
-        pass
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(temporary, str(path))
+    finally:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
 
 
 def create_my_ai(ref, num_ctx):
