@@ -477,6 +477,7 @@ def pull(ref, size_gb=None, assume_yes=False):
     if not start_server():
         ui.err("Ollama is not running and could not be started.")
         return False
+    already_local = has_local(ref)
     ui.info("Downloading %s%s" % (ref, (" (%.1f GB)" % float(size_gb)) if size_gb else ""))
     try:
         # progress goes to stderr so `--json` stdout stays clean
@@ -487,7 +488,8 @@ def pull(ref, size_gb=None, assume_yes=False):
     if code != 0:
         ui.err("ollama pull %s failed (exit %s)." % (ref, code))
         return False
-    _record_pulled(ref)
+    if not already_local:
+        _record_pulled(ref)
     return True
 
 
