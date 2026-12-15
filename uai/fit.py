@@ -225,20 +225,20 @@ def prefetch_kv(models, hw, limit=PREFETCH, kind="uncensored"):
     todo = []
     for e in rank(models, hw, "computer", kind):
         m = e["model"]
-        if not m.hf_repo or e["composite"] is None:
+        if not m.hf_repo:
             continue
         quant = next((q for q, s in _candidates(m) if s + BASE_OVERHEAD_GB <= budget + _EPS and disk_ok(s, hw)), None)
         if quant is None:
             continue
         todo.append((e["composite"], m, quant))
-    todo.sort(key=lambda t: -t[0])
+    todo.sort(key=lambda t: (t[0] is None, -(t[0] or 0)))
     todo = [(m, q) for _, m, q in todo if not kv.is_known(m, q) and not kv.failed(m, q)][:limit]
     if not todo:
         return 0
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=len(todo)) as ex:
-        found = list(ex.map(lambda mq: kv.lookup(*mq), todo))
-    return sum(1 for f in found if f)
+        list(ex.map(lambda mq: kv.lookup(*mq), todo))
+    return len(todo)  # progress includes failures, which lookup marks to avoid retrying
 
 
 def pick(models, hw, online=False, kind="uncensored"):
@@ -251,7 +251,7 @@ def pick(models, hw, online=False, kind="uncensored"):
         # so repeat until the top 3 that fit are all checked (or nothing more can be read).
         for _ in range(8):
             top = [e for e in rank(models, hw, "computer", kind) if e["label"] == "fits"][:3]
-            if all(kv.is_known(e["model"], e["quant"]) for e in top) or not prefetch_kv(models, hw, kind=kind):
+            if (top and all(kv.is_known(e["model"], e["quant"]) for e in top)) or not prefetch_kv(models, hw, kind=kind):
                 break
     entries = rank(models, hw, "computer", kind)
     pool = [e for e in entries if e["label"] == "fits"]
