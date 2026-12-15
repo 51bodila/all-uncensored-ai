@@ -98,7 +98,7 @@ class NormalizeKeyTests(unittest.TestCase):
             {"rfilename": "sub/z.IQ3_M.gguf", "size": 3300000000}]}])[0]
         self.assertEqual(m.quants, {"Q4_K_M": 4.4, "IQ3_M": 3.3})
         self.assertEqual(m.files["Q4_K_M"], "z.Q4_K_M.gguf")
-        self.assertEqual(m.files["IQ3_M"], "z.IQ3_M.gguf")
+        self.assertEqual(m.files["IQ3_M"], "sub/z.IQ3_M.gguf")
 
     def test_quant_pairs_strings_and_mb(self):
         m = normalize([{"name": "P", "repo": "o/p", "quants": [["Q4_K_M", "5.4 GB"], ["Q2_K", "3100 MB"]]}])[0]

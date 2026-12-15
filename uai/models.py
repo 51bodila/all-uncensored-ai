@@ -296,7 +296,7 @@ def _parse_quants(value):
         if size is not None and q not in sizes:
             sizes[q] = size
         if fname and q not in files:
-            files[q] = str(fname).replace("\\", "/").rsplit("/", 1)[-1]
+            files[q] = str(fname).replace("\\", "/")
 
     def entry(q, v):
         if isinstance(v, dict):
@@ -497,7 +497,8 @@ def _to_model(item, hint):
     if raw_q is not None:
         sizes, files = _parse_quants(raw_q)
     if not sizes:
-        sizes, files = _guess_quant_block(item)
+        sizes, guessed_files = _guess_quant_block(item)
+        files.update(guessed_files)
     if not sizes:
         # One size for one quant: the quant from the Copy command or a "quant" key (else Q4_K_M).
         single = None
@@ -505,7 +506,8 @@ def _to_model(item, hint):
             if not _empty(f.get(k)):
                 single = _gb(f[k], k)
                 break
-        q = cmd_quant or quant_from_text(_str(_get(f, K_QUANT))) or "Q4_K_M"
+        q = (cmd_quant or quant_from_text(_str(_get(f, K_QUANT)))
+             or (next(iter(files)) if len(files) == 1 else "Q4_K_M"))
         if single:
             sizes[q] = single
 
