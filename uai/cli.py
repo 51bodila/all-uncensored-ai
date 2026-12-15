@@ -60,6 +60,8 @@ def _default_feature_args(name, p):
         p.add_argument("--show", action="store_true", help="show the saved facts")
         p.add_argument("--clear", action="store_true", help="delete all saved facts")
     elif name == "phone":
+        p.add_argument("--kind", choices=["all", "uncensored", "original"], default="all",
+                       help="choose from all phone models or only one model kind")
         p.add_argument("phone", nargs="*", help='phone model or RAM in GB, e.g. "iPhone 15" or 8')
         p.add_argument("--table", action="store_true",
                        help="best model for 4, 6, 8, 12 and 16 GB phones, iPhone and Android")
