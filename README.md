@@ -289,3 +289,5 @@ MIT. See [LICENSE](LICENSE).
   Made by <a href="https://x.com/0xCodila">@0xCodila</a><br>
   <sub>Follow on X for updates to the model list.</sub>
 </p>
+
+Use `uai pick --offline`, `uai fit "org/repo" --offline`, or `uai phone "8 GB android" --offline` to make recommendations from the local catalog and cached metadata without Hugging Face requests. Unknown sizes and filenames remain explicitly unknown. Phone `--table` also supports `--offline`.
