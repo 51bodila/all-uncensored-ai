@@ -441,7 +441,7 @@
         "fast",
         "think"
       ],
-      "good": "New (Dec 2026) and not scored yet. Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
+      "good": "New (Dec 2026). Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
       "fit": "Needs about 41 GB of graphics or Mac memory (the file comes in 2 parts: use llama.cpp, not Ollama)",
       "cmd": "llama-server -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M --jinja -c 32768 -ngl 99",
       "app": "llama.cpp",
@@ -1294,7 +1294,7 @@
         "fast",
         "think"
       ],
-      "good": "New (Dec 2026) and not scored yet. Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
+      "good": "New (Dec 2026). Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
       "fit": "Needs about 38 GB of graphics or Mac memory",
       "cmd": "ollama run hf.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M",
       "app": "Ollama",
@@ -4775,7 +4775,7 @@
         "fast",
         "think"
       ],
-      "good": "New (Dec 2026) and not scored yet. Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
+      "good": "New (Dec 2026). Fast thanks to only ~3B active parameters; sharp reasoning, reads images, thinks step by step.",
       "fit": "Needs about 38 GB of graphics or Mac memory",
       "cmd": "ollama run hf.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF:Q4_K_M",
       "app": "Ollama",
