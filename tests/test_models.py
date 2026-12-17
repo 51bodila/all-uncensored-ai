@@ -452,6 +452,18 @@ class DropMissingTest(unittest.TestCase):
             gone = M.Model(id="b", name="B", hf_repo="org/gone-GGUF")
             self.assertEqual([m.id for m in M.drop_missing([keep, gone], lst)], ["a"])
 
+    def test_skips_a_repo_with_a_broken_chat_template(self):
+        import tempfile
+        from pathlib import Path
+        from uai import models as M
+        with tempfile.TemporaryDirectory() as d:
+            keep = M.Model(id="a", name="A", hf_repo="org/kept-GGUF")
+            broken = M.Model(
+                id="b", name="B",
+                hf_repo="mradermacher/Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA-GGUF",
+            )
+            self.assertEqual([m.id for m in M.drop_missing([keep, broken], Path(d) / "models.json")], ["a"])
+
     def test_no_status_file_keeps_all(self):
         import tempfile
         from pathlib import Path
