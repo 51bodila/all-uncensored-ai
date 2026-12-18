@@ -452,7 +452,7 @@ def _next_smaller(choice, models, hw):
 
 
 def _pipeline(ollama, modelfile, ref, size, num_ctx, args):
-    """The install steps. Returns (tokens/s, None) or (0.0, (error, extra fields))."""
+    """The install steps. Returns (tokens/s or None, None) or (None, (error, extra fields))."""
     if not ollama.ensure_installed(args.yes):
         return 0.0, ("Ollama is needed to run the model. Install it from https://ollama.com/download "
                      "and run uai again.", {})
@@ -473,9 +473,10 @@ def _pipeline(ollama, modelfile, ref, size, num_ctx, args):
         return 0.0, ("Could not create my-ai from %s." % ref, {})
     ui.info("Speed test: one short answer...")
     try:
-        return float(ollama.speed_test("my-ai") or 0.0), None
+        tps = float(ollama.speed_test("my-ai") or 0.0)
     except Exception:
-        return 0.0, None
+        tps = 0.0
+    return (tps if tps > 0 else None), None
 
 
 def _install(choice, hw, models, args, depth=0):
@@ -496,11 +497,12 @@ def _install(choice, hw, models, args, depth=0):
     st = state.load()
     st["model"] = {"id": m.id, "name": m.name, "ref": ref, "quant": choice["quant"], "size_gb": size,
                    "hf_repo": m.hf_repo, "ugi": m.ugi, "natint": m.natint, "num_ctx": num_ctx,
-                   "tokens_per_s": round(tps, 1), "label": choice.get("label"), "profile": hw.get("profile")}
+                   "tokens_per_s": round(tps, 1) if tps else None, "label": choice.get("label"),
+                   "profile": hw.get("profile")}
     state.save(st)
 
     smaller = None
-    if 0 < tps < SLOW_TPS:
+    if tps and tps < SLOW_TPS:
         smaller = _next_smaller(choice, models, hw)
         if not args.json:
             ui.warn("Only %s tokens/s: answers will feel slow." % _n(tps))
@@ -511,10 +513,12 @@ def _install(choice, hw, models, args, depth=0):
                 return _install(_choice_from_entry(smaller), hw, models, args, depth + 1)
 
     result = {"ok": True, "model": m.to_dict(), "id": m.id, "name": m.name, "ref": ref, "quant": choice["quant"],
-              "size_gb": size, "num_ctx": num_ctx, "tokens_per_s": round(tps, 1),
-              "slow": bool(0 < tps < SLOW_TPS), "next_smaller": fit.entry_dict(smaller, hw),
+              "size_gb": size, "num_ctx": num_ctx, "tokens_per_s": round(tps, 1) if tps else None,
+              "slow": bool(tps and tps < SLOW_TPS), "next_smaller": fit.entry_dict(smaller, hw),
               "chat": "ollama run my-ai", "app": "Open the Ollama app and pick my-ai",
               "remove": "uai remove", "machine": _machine(hw)}
+    if tps is None:
+        result["warning"] = "The speed test did not answer, so the speed is unknown; the model still installed."
     if args.json:
         ui.print_json(result)
     else:
@@ -524,7 +528,7 @@ def _install(choice, hw, models, args, depth=0):
 
 def _final_card(hw, choice, num_ctx, tps):
     m = choice["model"]
-    speed = "%s tokens/s" % _n(tps) if tps > 0 else "not measured (the speed test did not answer)"
+    speed = "%s tokens/s" % _n(tps) if tps else "not measured (the speed test did not answer)"
     lines = [
         "Machine:  %s" % _machine(hw),
         "Model:    %s (%s)" % (m.name, _scores(m)),
