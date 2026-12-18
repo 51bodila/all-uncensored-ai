@@ -449,7 +449,7 @@ def cloudflared_asset():
     return None
 
 
-def install_cloudflared(assume_yes=False):
+def install_cloudflared(assume_yes=False, non_interactive=False):
     """Get cloudflared from Cloudflare's official releases. Asks first."""
     if cloudflared_exe():
         return cloudflared_exe()
@@ -457,6 +457,9 @@ def install_cloudflared(assume_yes=False):
     if not asset:
         ui.err("Install cloudflared yourself: https://developers.cloudflare.com/cloudflare-one/"
                "connections/connect-networks/downloads/")
+        return None
+    if non_interactive and not assume_yes:
+        ui.err("cloudflared is not installed. Run again without --json, or add --yes to download it.")
         return None
     if not ui.ask_yes_no("Download cloudflared (Cloudflare's official tunnel program, about 40 MB)?",
                          default=True, assume_yes=assume_yes):
@@ -599,7 +602,7 @@ def cmd_start(args, js):
         time.sleep(1.0)
     url = run.get("url") if tunnel else None
     if not args.local_only and not tunnel:
-        exe = install_cloudflared(assume_yes)
+        exe = install_cloudflared(assume_yes, non_interactive=js)
         if not exe:
             _save_run(run)
             return ollama.fail(js, "No cloudflared, so no public link. The bridge runs locally on port %d."

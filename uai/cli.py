@@ -424,6 +424,9 @@ def cmd_install(args, hw, models, source):
         return _fail(args, "No Ollama reference for %s (no Hugging Face repo in the list)." % target)
     if label == "unknown":
         # Unknown size could be over 20 GB, so this needs a real answer even with --yes.
+        if args.json:
+            return _fail(args, "Download size is unknown, so it could be over 20 GB. Check the connection "
+                               "and try again, or run the same command without --json to confirm interactively.")
         if not ui.ask_yes_no("The download size is unknown. Install %s anyway?" % choice["ref"],
                              default=False, assume_yes=False):
             return _fail(args, "Not installed: size unknown. Check the connection and try again.")
