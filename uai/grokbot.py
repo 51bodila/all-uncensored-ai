@@ -15,6 +15,7 @@ The link is a Cloudflare quick tunnel (cloudflared), so the address changes when
 """
 
 import hmac
+import hashlib
 import json
 import os
 import platform
@@ -45,9 +46,16 @@ INBOX_EXT = {".txt", ".md", ".csv", ".json", ".log", ".html"}
 INBOX_NAME = "Uncensored Brain"
 TASK_NAME = "uai-grokbot"
 URL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
-RELEASES = "https://github.com/cloudflare/cloudflared/releases/latest/download/"
-
-
+CLOUDFLARED_VERSION = "2026.12.0"
+RELEASES = "https://github.com/cloudflare/cloudflared/releases/download/%s/" % CLOUDFLARED_VERSION
+# SHA-256 values published in the release notes for CLOUDFLARED_VERSION.
+CLOUDFLARED_SHA256 = {
+    "cloudflared-darwin-amd64.tgz": "0a36e20797f48bf8db09baa95a99a5f1293ebdc027b46ad9bc82b3166e0d791b",
+    "cloudflared-darwin-arm64.tgz": "95b34a85e06aa1d11e3b62fc305fa41078f33db0774f9c6ef5a298f52b1ba9dc",
+    "cloudflared-linux-amd64": "55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef",
+    "cloudflared-linux-arm64": "113022beb797eb4bb1fa4a32f451aac7ea013dbfad1a55ee22b59c424bf2d373",
+    "cloudflared-windows-amd64.exe": "d0e5ea55d46d0d28e5b55029f5a960b08751594634eb75e43652aeeb0082bcba",
+}
 # ---------------------------------------------------------------- paths and key
 
 STARTUP_CHECK_S = 3.0  # seconds to wait before checking that the bridge and the link are alive
@@ -437,11 +445,12 @@ def cloudflared_exe():
 
 
 def cloudflared_asset():
-    """File name of the official release for this computer, or None."""
+    """File name of the pinned official release for this computer, or None."""
     system, machine = platform.system(), platform.machine().lower()
     arm = machine in ("arm64", "aarch64")
     if system == "Windows":
-        return "cloudflared-windows-%s.exe" % ("arm64" if arm else "amd64")
+        # Cloudflare publishes no Windows arm64 build; the amd64 build runs there.
+        return "cloudflared-windows-amd64.exe"
     if system == "Darwin":
         return "cloudflared-darwin-%s.tgz" % ("arm64" if arm else "amd64")
     if system == "Linux":
@@ -461,12 +470,24 @@ def install_cloudflared(assume_yes=False):
     if not ui.ask_yes_no("Download cloudflared (Cloudflare's official tunnel program, about 40 MB)?",
                          default=True, assume_yes=assume_yes):
         return None
+    expected = CLOUDFLARED_SHA256.get(asset)
+    if not expected:
+        raise RuntimeError("no pinned checksum for %s" % asset)
     _ensure_dir()
     dest = _local_cloudflared()
     tmp = home() / asset
     ui.info("Downloading %s ..." % (RELEASES + asset))
+    digest = hashlib.sha256()
     with urllib.request.urlopen(RELEASES + asset, timeout=120) as r, open(str(tmp), "wb") as f:
-        shutil.copyfileobj(r, f)
+        while True:
+            chunk = r.read(1024 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+            f.write(chunk)
+    if digest.hexdigest() != expected:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError("cloudflared checksum did not match the pinned release %s" % CLOUDFLARED_VERSION)
     if asset.endswith(".tgz"):
         import tarfile
         with tarfile.open(str(tmp)) as t:
