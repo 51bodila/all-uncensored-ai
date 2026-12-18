@@ -41,13 +41,24 @@ def _out():
 
 
 def _enable_windows_vt():
+    """Ask the Windows console to interpret ANSI escapes, for stdout and stderr."""
     global _WIN_VT_DONE
-    if os.name == "nt" and not _WIN_VT_DONE:
-        _WIN_VT_DONE = True
-        try:
-            os.system("")  # turns on ANSI escape handling in the Windows console
-        except Exception:
-            pass
+    if os.name != "nt" or _WIN_VT_DONE:
+        return
+    _WIN_VT_DONE = True
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        invalid = ctypes.c_void_p(-1).value
+        for std in (-11, -12):  # STD_OUTPUT_HANDLE, STD_ERROR_HANDLE
+            handle = kernel32.GetStdHandle(std)
+            if not handle or handle == invalid:
+                continue
+            mode = ctypes.c_uint32()
+            if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+                kernel32.SetConsoleMode(handle, mode.value | 0x0004)  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+    except Exception:
+        pass
 
 
 def color_enabled(stream=None):
