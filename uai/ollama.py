@@ -7,6 +7,7 @@ State keys written here (in HOME/state.json via uai.state):
 """
 
 import json
+import hashlib
 import os
 import platform
 import re
@@ -23,8 +24,13 @@ from pathlib import Path
 from uai import state, ui
 
 DEFAULT_HOST = "http://127.0.0.1:11434"
+OLLAMA_VERSION = "v0.40.21"
+OLLAMA_RELEASE = "https://github.com/ollama/ollama/releases/download/%s/" % OLLAMA_VERSION
 LINUX_MAC_SCRIPT = "https://ollama.com/install.sh"
 WINDOWS_SETUP = "https://ollama.com/download/OllamaSetup.exe"
+PINNED_SCRIPT = OLLAMA_RELEASE + "install.sh"
+PINNED_SETUP = OLLAMA_RELEASE + "OllamaSetup.exe"
+OLLAMA_SUMS_URL = OLLAMA_RELEASE + "sha256sum.txt"
 DOWNLOAD_PAGE = "https://ollama.com/download"
 BREW_CASK = "ollama-app"          # Homebrew renamed the "ollama" cask to "ollama-app"
 WINGET_ID = "Ollama.Ollama"
@@ -276,6 +282,29 @@ def _download(url, dest, timeout=120):
     return dest
 
 
+def _expected_sha(sums_path, filename):
+    """SHA-256 for `filename` from an Ollama sha256sum.txt file."""
+    with open(sums_path, encoding="utf-8") as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].lstrip("*").rsplit("/", 1)[-1] == filename:
+                return parts[0].lower()
+    raise ValueError("no %s checksum in %s" % (filename, sums_path))
+
+
+def _sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _verify_sha(path, expected):
+    if _sha256_file(path) != expected:
+        raise ValueError("checksum mismatch for %s" % os.path.basename(path))
+
+
 def _run(argv):
     try:
         return subprocess.call(argv)
@@ -301,15 +330,19 @@ def ensure_installed(assume_yes=False):
     tmpdir = tempfile.mkdtemp(prefix="uai-ollama-")
     try:
         if method == "script":
-            script = _download(LINUX_MAC_SCRIPT, os.path.join(tmpdir, "install.sh"))
+            sums = _download(OLLAMA_SUMS_URL, os.path.join(tmpdir, "sha256sum.txt"), timeout=60)
+            script = _download(PINNED_SCRIPT, os.path.join(tmpdir, "install.sh"))
+            _verify_sha(script, _expected_sha(sums, "install.sh"))
             code = _run(["sh", script])
         elif method == "setup":
-            setup = _download(WINDOWS_SETUP, os.path.join(tmpdir, "OllamaSetup.exe"), timeout=600)
+            sums = _download(OLLAMA_SUMS_URL, os.path.join(tmpdir, "sha256sum.txt"), timeout=60)
+            setup = _download(PINNED_SETUP, os.path.join(tmpdir, "OllamaSetup.exe"), timeout=600)
+            _verify_sha(setup, _expected_sha(sums, "OllamaSetup.exe"))
             ui.info("The Ollama installer window opens now. Finish it, then come back here.")
             code = _run([setup])
         else:
             code = _run(argv)
-    except (OSError, urllib.error.URLError) as e:
+    except (OSError, ValueError, urllib.error.URLError) as e:
         ui.err("Download of the Ollama installer failed: %s" % e)
         code = 1
     finally:
