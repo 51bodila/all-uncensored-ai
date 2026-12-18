@@ -613,24 +613,29 @@ def load_models(quiet=False):
     return [], ""
 
 
+# Chat templates Ollama cannot parse, so the model never loads (issue 40).
+_BROKEN_TEMPLATES = {
+    "mradermacher/apriel-1.6-15b-thinker-magic_alpha-decensored_mpoa-gguf",
+}
+
+
 def missing_repos(list_path):
     """Hugging Face repos the weekly check found deleted (models-status.json next to the list)."""
     status = Path(list_path).with_name("models-status.json")
     try:
-        data = json.loads(status.read_text(encoding="utf-8"))
+        data = json.loads(status.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
-        return set()
+        data = {}
     missing = data.get("missing") if isinstance(data, dict) else None
     if not isinstance(missing, list):
-        return set()
-    return {r.lower() for r in missing if isinstance(r, str) and r}
+        return _BROKEN_TEMPLATES.copy()
+    gone = {r.lower() for r in missing if isinstance(r, str) and r}
+    return gone | _BROKEN_TEMPLATES
 
 
 def drop_missing(models, list_path):
-    """Skip models whose Hugging Face repo no longer exists. Keeps the list as is if the check is absent."""
+    """Skip models whose Hugging Face repo is gone or whose chat template cannot load."""
     gone = missing_repos(list_path)
-    if not gone:
-        return models
     return [m for m in models if not (m.hf_repo and m.hf_repo.lower() in gone)]
 
 

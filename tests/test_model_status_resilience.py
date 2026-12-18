@@ -12,12 +12,14 @@ class StatusResilienceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "models.json"
             status = path.with_name("models-status.json")
+            blocked = models._BROKEN_TEMPLATES.copy()
+            self.assertEqual(models.missing_repos(path), blocked)
             for data in ([], None, 4, "unavailable", {"missing": 3}, {"missing": "org/model"}):
                 with self.subTest(data=data):
                     status.write_text(json.dumps(data))
-                    self.assertEqual(models.missing_repos(path), set())
-            status.write_text(json.dumps({"missing": ["ORG/Model", None, 3]}))
-            self.assertEqual(models.missing_repos(path), {"org/model"})
+                    self.assertEqual(models.missing_repos(path), blocked)
+            status.write_text(json.dumps({"missing": ["ORG/Model", None, 3]}), encoding="utf-8-sig")
+            self.assertEqual(models.missing_repos(path), blocked | {"org/model"})
 
     def test_invalid_download_keeps_previous_status(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(state, "HOME", Path(folder)):
