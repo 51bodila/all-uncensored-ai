@@ -1,10 +1,12 @@
 import json
 import os
+from io import BytesIO
 import sys
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
+from urllib.error import HTTPError
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_features_common import FeatureTest, state
@@ -329,6 +331,18 @@ class ThinkFlagTests(unittest.TestCase):
     def test_other_errors_are_returned(self):
         with mock.patch.object(ollama, "_request", side_effect=ollama.OllamaError("boom")):
             self.assertEqual(ollama.chat("my-ai", [], think=False), {"error": "boom"})
+
+
+class HttpErrorCloseTests(unittest.TestCase):
+    def test_request_closes_the_error_body(self):
+        fp = BytesIO(b'{"error": "boom"}')
+        err = HTTPError("http://127.0.0.1:11434/api/chat", 500, "boom", {}, fp)
+        opener = mock.Mock()
+        opener.open.side_effect = err
+        with mock.patch.object(ollama, "_opener", return_value=opener):
+            with self.assertRaises(ollama.OllamaError):
+                ollama._request("/api/chat")
+        self.assertTrue(fp.closed)
 
 
 if __name__ == "__main__":
