@@ -50,6 +50,10 @@ def resolve(query, models, local=None):
     if found is not None:
         repo = ollama.mattr(found, "hf_repo")
         refs = sorted(ollama.local_refs_for_repo(repo, local), key=_quant_rank) if repo else []
+        _, requested_quant = models_mod.parse_ref(q)
+        if requested_quant:
+            requested_ref = ollama.ref_for(repo, requested_quant)
+            refs = [ref for ref in refs if ollama.same_model(ref, requested_ref)]
         if refs:
             return refs[0], found
         return None, found
@@ -63,12 +67,23 @@ def ensure_local(query, models, hw, assume_yes, js, local=None):
         return name, None
     if model is None:
         return None, "%s is not installed in Ollama and not in the model list" % query
-    quant, size, label = fit.best_quant(model, hw)
+    _, requested_quant = models_mod.parse_ref(_strip_command(query))
+    if requested_quant:
+        quant = requested_quant
+        size = (ollama.mattr(model, "quants") or {}).get(quant)
+        if size is None:
+            return None, "No size is known for %s %s" % (ollama.mattr(model, "name", query), quant)
+        label = fit.label_for(size, hw, model, quant)
+        if label == "no":
+            return None, "%s %s does not fit this computer" % (ollama.mattr(model, "name", query), quant)
+    else:
+        quant, size, label = fit.best_quant(model, hw)
     if not quant:
         return None, "%s does not fit this computer" % ollama.mattr(model, "name", query)
     ref = ollama.ref_for(ollama.mattr(model, "hf_repo"), quant)
     if js and not assume_yes:
-        return None, "%s is not downloaded. Run: uai install %s" % (query, ollama.mattr(model, "id", query))
+        target = ref if requested_quant else ollama.mattr(model, "id", query)
+        return None, "%s is not downloaded. Run: uai install %s" % (query, target)
     q = "%s is not downloaded yet (%s, %.1f GB). Download it now?" % (ollama.mattr(model, "name", query), quant, size or 0)
     if not ui.ask_yes_no(q, default=False, assume_yes=assume_yes):
         return None, "%s is not downloaded" % query
