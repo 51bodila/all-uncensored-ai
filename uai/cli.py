@@ -393,9 +393,9 @@ def cmd_fit(args, hw, models, source):
         out["hardware"] = hw
         out["sample_data"] = models_mod.is_sample(source)
         ui.print_json(out)
-        return 0 if r["label"] != "not_found" else 1
+        return 0 if r["label"] in ("fits", "slow") else 1
     _show_fit(r, hw)
-    return 0 if r["label"] != "not_found" else 1
+    return 0 if r["label"] in ("fits", "slow") else 1
 
 
 def cmd_install(args, hw, models, source):
@@ -405,6 +405,8 @@ def cmd_install(args, hw, models, source):
     if label == "not_found":
         hint = (" Did you mean: %s?" % ", ".join(r["suggestions"])) if r["suggestions"] else ""
         return _fail(args, r["verdict"] + hint, suggestions=r["suggestions"])
+    if label == "ambiguous":
+        return _fail(args, r["verdict"], suggestions=r["suggestions"], candidates=r.get("candidates"))
     if not args.json:
         _show_fit(r, hw)
     if label == "no" and not args.force:
