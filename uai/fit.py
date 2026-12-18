@@ -547,7 +547,9 @@ def fit_dict(res, hw=None):
     out["alternative"] = entry_dict(res.get("alternative"), hw)
     if out.get("ref"):
         out["ollama_cmd"] = "ollama run " + out["ref"]
-        target = m.id if (m is not None and res.get("source") == "list") else out["ref"]
+        # A catalog id alone would let install choose a different quantization.
+        use_id = m is not None and res.get("source") == "list" and not res.get("requested_quant")
+        target = m.id if use_id else out["ref"]
         out["install_cmd"] = "uai install %s --yes" % (target if " " not in target else '"%s"' % target)
     return out
 
