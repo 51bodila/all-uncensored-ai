@@ -57,7 +57,8 @@ def context_check(hw, st, models):
     max_ctx = None
     if size is not None and budget:
         try:
-            max_ctx = int(fit.num_ctx_for(budget, size))
+            model, ref = update.installed_model(st, models or [])
+            max_ctx = int(fit.num_ctx_for(budget, size, model, update.quant_of_ref(ref)))
         except Exception:
             max_ctx = None
     if max_ctx is not None:
