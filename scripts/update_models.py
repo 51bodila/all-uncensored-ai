@@ -28,6 +28,7 @@ import argparse
 import concurrent.futures
 import datetime
 import json
+import math
 import os
 import random
 import re
@@ -330,7 +331,8 @@ def newest_list_date(models):
 
 def _f(x):
     try:
-        return float(str(x).strip().rstrip("%"))
+        value = float(str(x).strip().rstrip("%"))
+        return value if math.isfinite(value) else None
     except ValueError:
         return None
 
