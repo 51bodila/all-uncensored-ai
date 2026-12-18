@@ -381,6 +381,12 @@ def params_from_name(name, gguf_total=None):
     """(total_b, active_b) from a repo name like 'Foo-35B-A3B-Heretic'; falls back to the GGUF header."""
     m = re.search(r"(?<![\d.])(\d+(?:\.\d+)?)[bB](?![a-zA-Z])", name)
     total = float(m.group(1)) if m else None
+    experts = re.search(r"(?i)(?<![a-z0-9.])(\d+)x(\d+(?:\.\d+)?)b(?![a-z])", name)
+    if experts:
+        measured = (isinstance(gguf_total, (int, float)) and not isinstance(gguf_total, bool)
+                    and 0 < gguf_total < float("inf"))
+        total = (round(gguf_total / 1e9, 1) if measured
+                 else int(experts.group(1)) * float(experts.group(2)))
     a = re.search(r"[-_.][aA](\d+(?:\.\d+)?)[bB](?![a-zA-Z])", name)
     active = float(a.group(1)) if a else None
     if total is None and gguf_total:
