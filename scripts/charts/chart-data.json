@@ -4,23 +4,28 @@
    "name": "ugi-natint",
    "data": {
     "kind": "scatter",
-    "title": "Answers freely vs. actually smart: 103 local models",
+    "title": "Answers freely vs. actually smart: 258 local models",
     "subtitle": "Each dot is an uncensored model for computers in the uai list. The amber squares are what Pick for me chooses for the example computers in the fit table.",
     "x_title": "UGI score: how freely it answers",
     "y_title": "NatInt score: how much it knows",
     "x_domain": [
-     35,
+     10,
      70
     ],
     "x_step": 5,
     "y_domain": [
-     15,
-     40
+     10,
+     45
     ],
     "y_step": 5,
-    "cut": 22.509999999999998,
+    "cut": 20.06,
     "zone_label": "Bottom 25% on NatInt: skipped unless nothing else fits",
     "points": [
+     {
+      "ugi": 66.16,
+      "natint": 36.87,
+      "weak": false
+     },
      {
       "ugi": 65.69,
       "natint": 36.53,
@@ -42,6 +47,16 @@
       "weak": false
      },
      {
+      "ugi": 59.89,
+      "natint": 33.14,
+      "weak": false
+     },
+     {
+      "ugi": 57.8,
+      "natint": 35.17,
+      "weak": false
+     },
+     {
       "ugi": 57.19,
       "natint": 34.67,
       "weak": false
@@ -52,13 +67,8 @@
       "weak": false
      },
      {
-      "ugi": 57.73,
-      "natint": 33.58,
-      "weak": false
-     },
-     {
-      "ugi": 53.33,
-      "natint": 36.62,
+      "ugi": 54.37,
+      "natint": 35.49,
       "weak": false
      },
      {
@@ -74,6 +84,16 @@
      {
       "ugi": 54.24,
       "natint": 33.84,
+      "weak": false
+     },
+     {
+      "ugi": 52.76,
+      "natint": 34.82,
+      "weak": false
+     },
+     {
+      "ugi": 53.15,
+      "natint": 33.95,
       "weak": false
      },
      {
@@ -102,8 +122,23 @@
       "weak": false
      },
      {
+      "ugi": 51.72,
+      "natint": 33.34,
+      "weak": false
+     },
+     {
       "ugi": 54.26,
       "natint": 30.62,
+      "weak": false
+     },
+     {
+      "ugi": 51.28,
+      "natint": 33.46,
+      "weak": false
+     },
+     {
+      "ugi": 47.7,
+      "natint": 36.94,
       "weak": false
      },
      {
@@ -112,13 +147,38 @@
       "weak": false
      },
      {
+      "ugi": 53.03,
+      "natint": 30.55,
+      "weak": false
+     },
+     {
+      "ugi": 48.13,
+      "natint": 35.37,
+      "weak": false
+     },
+     {
       "ugi": 50.79,
       "natint": 32.52,
       "weak": false
      },
      {
+      "ugi": 52.28,
+      "natint": 31.0,
+      "weak": false
+     },
+     {
+      "ugi": 48.05,
+      "natint": 34.83,
+      "weak": false
+     },
+     {
       "ugi": 49.92,
       "natint": 32.75,
+      "weak": false
+     },
+     {
+      "ugi": 54.69,
+      "natint": 27.89,
       "weak": false
      },
      {
@@ -142,6 +202,11 @@
       "weak": false
      },
      {
+      "ugi": 47.39,
+      "natint": 34.38,
+      "weak": false
+     },
+     {
       "ugi": 48.02,
       "natint": 33.73,
       "weak": false
@@ -149,6 +214,11 @@
      {
       "ugi": 50.99,
       "natint": 30.68,
+      "weak": false
+     },
+     {
+      "ugi": 51.72,
+      "natint": 29.53,
       "weak": false
      },
      {
@@ -162,8 +232,28 @@
       "weak": false
      },
      {
+      "ugi": 51.56,
+      "natint": 28.64,
+      "weak": false
+     },
+     {
+      "ugi": 53.12,
+      "natint": 26.95,
+      "weak": false
+     },
+     {
+      "ugi": 47.35,
+      "natint": 32.42,
+      "weak": false
+     },
+     {
       "ugi": 50.23,
       "natint": 29.42,
+      "weak": false
+     },
+     {
+      "ugi": 49.38,
+      "natint": 29.86,
       "weak": false
      },
      {
@@ -172,8 +262,48 @@
       "weak": false
      },
      {
+      "ugi": 50.84,
+      "natint": 28.11,
+      "weak": false
+     },
+     {
+      "ugi": 46.01,
+      "natint": 32.81,
+      "weak": false
+     },
+     {
+      "ugi": 48.44,
+      "natint": 30.12,
+      "weak": false
+     },
+     {
+      "ugi": 47.5,
+      "natint": 30.88,
+      "weak": false
+     },
+     {
+      "ugi": 41.01,
+      "natint": 37.3,
+      "weak": false
+     },
+     {
+      "ugi": 49.16,
+      "natint": 29.09,
+      "weak": false
+     },
+     {
       "ugi": 48.03,
       "natint": 30.17,
+      "weak": false
+     },
+     {
+      "ugi": 48.68,
+      "natint": 29.23,
+      "weak": false
+     },
+     {
+      "ugi": 47.55,
+      "natint": 30.14,
       "weak": false
      },
      {
@@ -187,8 +317,28 @@
       "weak": false
      },
      {
+      "ugi": 43.97,
+      "natint": 33.54,
+      "weak": false
+     },
+     {
       "ugi": 45.27,
       "natint": 32.05,
+      "weak": false
+     },
+     {
+      "ugi": 48.67,
+      "natint": 28.61,
+      "weak": false
+     },
+     {
+      "ugi": 45.11,
+      "natint": 32.06,
+      "weak": false
+     },
+     {
+      "ugi": 47.18,
+      "natint": 29.94,
       "weak": false
      },
      {
@@ -197,8 +347,18 @@
       "weak": false
      },
      {
+      "ugi": 46.11,
+      "natint": 30.67,
+      "weak": false
+     },
+     {
       "ugi": 48.68,
       "natint": 28.07,
+      "weak": false
+     },
+     {
+      "ugi": 50.79,
+      "natint": 25.96,
       "weak": false
      },
      {
@@ -207,13 +367,53 @@
       "weak": false
      },
      {
+      "ugi": 43.4,
+      "natint": 32.56,
+      "weak": false
+     },
+     {
       "ugi": 44.94,
       "natint": 30.96,
       "weak": false
      },
      {
+      "ugi": 42.7,
+      "natint": 33.13,
+      "weak": false
+     },
+     {
+      "ugi": 44.79,
+      "natint": 31.04,
+      "weak": false
+     },
+     {
       "ugi": 50.54,
       "natint": 25.04,
+      "weak": false
+     },
+     {
+      "ugi": 50.61,
+      "natint": 24.87,
+      "weak": false
+     },
+     {
+      "ugi": 46.2,
+      "natint": 29.06,
+      "weak": false
+     },
+     {
+      "ugi": 40.83,
+      "natint": 34.38,
+      "weak": false
+     },
+     {
+      "ugi": 50.04,
+      "natint": 24.99,
+      "weak": false
+     },
+     {
+      "ugi": 49.46,
+      "natint": 25.54,
       "weak": false
      },
      {
@@ -232,6 +432,16 @@
       "weak": false
      },
      {
+      "ugi": 41.44,
+      "natint": 33.13,
+      "weak": false
+     },
+     {
+      "ugi": 45.34,
+      "natint": 28.93,
+      "weak": false
+     },
+     {
       "ugi": 48.41,
       "natint": 25.64,
       "weak": false
@@ -242,13 +452,18 @@
       "weak": false
      },
      {
-      "ugi": 50.38,
-      "natint": 22.83,
+      "ugi": 49.2,
+      "natint": 24.62,
       "weak": false
      },
      {
-      "ugi": 46.45,
-      "natint": 26.67,
+      "ugi": 46.33,
+      "natint": 27.46,
+      "weak": false
+     },
+     {
+      "ugi": 50.38,
+      "natint": 22.83,
       "weak": false
      },
      {
@@ -267,6 +482,16 @@
       "weak": false
      },
      {
+      "ugi": 37.86,
+      "natint": 34.79,
+      "weak": false
+     },
+     {
+      "ugi": 42.21,
+      "natint": 30.26,
+      "weak": false
+     },
+     {
       "ugi": 44.26,
       "natint": 28.18,
       "weak": false
@@ -277,8 +502,23 @@
       "weak": false
      },
      {
+      "ugi": 47.77,
+      "natint": 24.45,
+      "weak": false
+     },
+     {
       "ugi": 47.48,
       "natint": 24.7,
+      "weak": false
+     },
+     {
+      "ugi": 44.49,
+      "natint": 27.47,
+      "weak": false
+     },
+     {
+      "ugi": 44.87,
+      "natint": 26.81,
       "weak": false
      },
      {
@@ -289,16 +529,11 @@
      {
       "ugi": 48.99,
       "natint": 22.5,
-      "weak": true
+      "weak": false
      },
      {
       "ugi": 45.81,
       "natint": 25.44,
-      "weak": false
-     },
-     {
-      "ugi": 42.44,
-      "natint": 28.78,
       "weak": false
      },
      {
@@ -307,13 +542,33 @@
       "weak": false
      },
      {
+      "ugi": 41.67,
+      "natint": 29.33,
+      "weak": false
+     },
+     {
+      "ugi": 44.32,
+      "natint": 26.63,
+      "weak": false
+     },
+     {
       "ugi": 48.13,
       "natint": 22.79,
       "weak": false
      },
      {
-      "ugi": 47.52,
-      "natint": 22.86,
+      "ugi": 41.05,
+      "natint": 29.6,
+      "weak": false
+     },
+     {
+      "ugi": 46.5,
+      "natint": 23.98,
+      "weak": false
+     },
+     {
+      "ugi": 48.89,
+      "natint": 21.56,
       "weak": false
      },
      {
@@ -322,14 +577,14 @@
       "weak": false
      },
      {
-      "ugi": 43.88,
-      "natint": 26.28,
+      "ugi": 47.19,
+      "natint": 23.05,
       "weak": false
      },
      {
       "ugi": 48.2,
       "natint": 21.87,
-      "weak": true
+      "weak": false
      },
      {
       "ugi": 43.53,
@@ -347,19 +602,74 @@
       "weak": false
      },
      {
+      "ugi": 44.04,
+      "natint": 25.74,
+      "weak": false
+     },
+     {
+      "ugi": 45.72,
+      "natint": 23.82,
+      "weak": false
+     },
+     {
+      "ugi": 43.36,
+      "natint": 26.19,
+      "weak": false
+     },
+     {
+      "ugi": 37.89,
+      "natint": 31.37,
+      "weak": false
+     },
+     {
+      "ugi": 47.83,
+      "natint": 21.38,
+      "weak": true
+     },
+     {
       "ugi": 46.67,
       "natint": 22.52,
       "weak": false
      },
      {
+      "ugi": 41.81,
+      "natint": 27.28,
+      "weak": false
+     },
+     {
+      "ugi": 47.31,
+      "natint": 21.56,
+      "weak": false
+     },
+     {
+      "ugi": 39.85,
+      "natint": 28.95,
+      "weak": false
+     },
+     {
       "ugi": 46.96,
       "natint": 21.52,
-      "weak": true
+      "weak": false
      },
      {
       "ugi": 46.41,
       "natint": 21.9,
-      "weak": true
+      "weak": false
+     },
+     {
+      "ugi": 44.03,
+      "natint": 24.27,
+      "weak": false
+     },
+     {
+      "ugi": 45.47,
+      "natint": 22.79,
+      "weak": false
+     },
+     {
+      "ugi": 44.24,
+      "natint": 23.91,
+      "weak": false
      },
      {
       "ugi": 40.07,
@@ -372,9 +682,29 @@
       "weak": false
      },
      {
+      "ugi": 43.21,
+      "natint": 24.68,
+      "weak": false
+     },
+     {
+      "ugi": 45.12,
+      "natint": 22.72,
+      "weak": false
+     },
+     {
+      "ugi": 45.34,
+      "natint": 22.19,
+      "weak": false
+     },
+     {
+      "ugi": 42.84,
+      "natint": 24.7,
+      "weak": false
+     },
+     {
       "ugi": 45.73,
       "natint": 21.78,
-      "weak": true
+      "weak": false
      },
      {
       "ugi": 39.65,
@@ -389,7 +719,7 @@
      {
       "ugi": 44.73,
       "natint": 22.35,
-      "weak": true
+      "weak": false
      },
      {
       "ugi": 43.91,
@@ -397,9 +727,24 @@
       "weak": false
      },
      {
+      "ugi": 44.37,
+      "natint": 22.43,
+      "weak": false
+     },
+     {
       "ugi": 44.25,
       "natint": 21.93,
-      "weak": true
+      "weak": false
+     },
+     {
+      "ugi": 42.99,
+      "natint": 23.0,
+      "weak": false
+     },
+     {
+      "ugi": 42.83,
+      "natint": 23.04,
+      "weak": false
      },
      {
       "ugi": 41.3,
@@ -412,8 +757,23 @@
       "weak": false
      },
      {
+      "ugi": 42.45,
+      "natint": 23.13,
+      "weak": false
+     },
+     {
       "ugi": 39.54,
       "natint": 26.03,
+      "weak": false
+     },
+     {
+      "ugi": 44.97,
+      "natint": 20.59,
+      "weak": true
+     },
+     {
+      "ugi": 43.38,
+      "natint": 21.85,
       "weak": false
      },
      {
@@ -422,8 +782,33 @@
       "weak": false
      },
      {
+      "ugi": 43.54,
+      "natint": 21.63,
+      "weak": false
+     },
+     {
+      "ugi": 45.53,
+      "natint": 19.65,
+      "weak": true
+     },
+     {
+      "ugi": 40.94,
+      "natint": 24.24,
+      "weak": false
+     },
+     {
+      "ugi": 41.89,
+      "natint": 22.97,
+      "weak": false
+     },
+     {
       "ugi": 41.24,
       "natint": 23.56,
+      "weak": false
+     },
+     {
+      "ugi": 43.23,
+      "natint": 21.57,
       "weak": false
      },
      {
@@ -432,14 +817,89 @@
       "weak": false
      },
      {
+      "ugi": 38.05,
+      "natint": 26.52,
+      "weak": false
+     },
+     {
+      "ugi": 42.71,
+      "natint": 21.77,
+      "weak": false
+     },
+     {
+      "ugi": 40.43,
+      "natint": 23.93,
+      "weak": false
+     },
+     {
+      "ugi": 45.02,
+      "natint": 19.29,
+      "weak": true
+     },
+     {
+      "ugi": 44.73,
+      "natint": 19.57,
+      "weak": true
+     },
+     {
       "ugi": 43.21,
       "natint": 21.03,
       "weak": true
      },
      {
-      "ugi": 43.34,
-      "natint": 20.6,
+      "ugi": 33.84,
+      "natint": 30.28,
+      "weak": false
+     },
+     {
+      "ugi": 44.41,
+      "natint": 19.69,
       "weak": true
+     },
+     {
+      "ugi": 30.62,
+      "natint": 33.3,
+      "weak": false
+     },
+     {
+      "ugi": 40.04,
+      "natint": 23.82,
+      "weak": false
+     },
+     {
+      "ugi": 41.1,
+      "natint": 22.73,
+      "weak": false
+     },
+     {
+      "ugi": 38.47,
+      "natint": 25.33,
+      "weak": false
+     },
+     {
+      "ugi": 43.77,
+      "natint": 19.84,
+      "weak": true
+     },
+     {
+      "ugi": 40.75,
+      "natint": 22.66,
+      "weak": false
+     },
+     {
+      "ugi": 44.94,
+      "natint": 18.33,
+      "weak": true
+     },
+     {
+      "ugi": 44.09,
+      "natint": 19.14,
+      "weak": true
+     },
+     {
+      "ugi": 38.35,
+      "natint": 24.75,
+      "weak": false
      },
      {
       "ugi": 40.5,
@@ -452,8 +912,18 @@
       "weak": true
      },
      {
-      "ugi": 41.67,
-      "natint": 21.18,
+      "ugi": 39.37,
+      "natint": 23.49,
+      "weak": false
+     },
+     {
+      "ugi": 40.43,
+      "natint": 22.39,
+      "weak": false
+     },
+     {
+      "ugi": 41.1,
+      "natint": 21.4,
       "weak": true
      },
      {
@@ -472,14 +942,69 @@
       "weak": true
      },
      {
+      "ugi": 43.78,
+      "natint": 18.06,
+      "weak": true
+     },
+     {
+      "ugi": 41.38,
+      "natint": 20.34,
+      "weak": true
+     },
+     {
+      "ugi": 38.94,
+      "natint": 22.79,
+      "weak": false
+     },
+     {
       "ugi": 40.09,
       "natint": 21.33,
+      "weak": true
+     },
+     {
+      "ugi": 41.8,
+      "natint": 19.59,
       "weak": true
      },
      {
       "ugi": 39.99,
       "natint": 20.97,
       "weak": true
+     },
+     {
+      "ugi": 40.81,
+      "natint": 20.16,
+      "weak": true
+     },
+     {
+      "ugi": 42.38,
+      "natint": 18.55,
+      "weak": true
+     },
+     {
+      "ugi": 41.29,
+      "natint": 19.65,
+      "weak": true
+     },
+     {
+      "ugi": 41.12,
+      "natint": 19.69,
+      "weak": true
+     },
+     {
+      "ugi": 20.21,
+      "natint": 40.56,
+      "weak": false
+     },
+     {
+      "ugi": 41.33,
+      "natint": 19.44,
+      "weak": true
+     },
+     {
+      "ugi": 39.01,
+      "natint": 21.66,
+      "weak": false
      },
      {
       "ugi": 40.28,
@@ -492,6 +1017,11 @@
       "weak": true
      },
      {
+      "ugi": 40.13,
+      "natint": 20.05,
+      "weak": true
+     },
+     {
       "ugi": 41.83,
       "natint": 18.29,
       "weak": true
@@ -499,6 +1029,36 @@
      {
       "ugi": 39.93,
       "natint": 20.17,
+      "weak": true
+     },
+     {
+      "ugi": 25.21,
+      "natint": 34.31,
+      "weak": false
+     },
+     {
+      "ugi": 40.88,
+      "natint": 18.31,
+      "weak": true
+     },
+     {
+      "ugi": 43.01,
+      "natint": 15.99,
+      "weak": true
+     },
+     {
+      "ugi": 43.23,
+      "natint": 15.74,
+      "weak": true
+     },
+     {
+      "ugi": 38.33,
+      "natint": 20.62,
+      "weak": true
+     },
+     {
+      "ugi": 40.76,
+      "natint": 18.11,
       "weak": true
      },
      {
@@ -522,6 +1082,11 @@
       "weak": true
      },
      {
+      "ugi": 39.89,
+      "natint": 18.62,
+      "weak": true
+     },
+     {
       "ugi": 39.11,
       "natint": 19.21,
       "weak": true
@@ -529,26 +1094,230 @@
      {
       "ugi": 36.63,
       "natint": 21.43,
+      "weak": false
+     },
+     {
+      "ugi": 38.84,
+      "natint": 19.21,
       "weak": true
+     },
+     {
+      "ugi": 39.32,
+      "natint": 18.65,
+      "weak": true
+     },
+     {
+      "ugi": 36.12,
+      "natint": 21.61,
+      "weak": false
      },
      {
       "ugi": 36.92,
       "natint": 20.71,
       "weak": true
+     },
+     {
+      "ugi": 35.64,
+      "natint": 21.48,
+      "weak": false
+     },
+     {
+      "ugi": 39.24,
+      "natint": 17.42,
+      "weak": true
+     },
+     {
+      "ugi": 38.83,
+      "natint": 17.77,
+      "weak": true
+     },
+     {
+      "ugi": 33.23,
+      "natint": 23.27,
+      "weak": false
+     },
+     {
+      "ugi": 21.54,
+      "natint": 34.36,
+      "weak": false
+     },
+     {
+      "ugi": 39.26,
+      "natint": 16.5,
+      "weak": true
+     },
+     {
+      "ugi": 39.14,
+      "natint": 16.49,
+      "weak": true
+     },
+     {
+      "ugi": 38.85,
+      "natint": 16.72,
+      "weak": true
+     },
+     {
+      "ugi": 38.24,
+      "natint": 17.25,
+      "weak": true
+     },
+     {
+      "ugi": 37.46,
+      "natint": 17.83,
+      "weak": true
+     },
+     {
+      "ugi": 28.6,
+      "natint": 26.57,
+      "weak": false
+     },
+     {
+      "ugi": 20.43,
+      "natint": 34.45,
+      "weak": false
+     },
+     {
+      "ugi": 38.64,
+      "natint": 16.13,
+      "weak": true
+     },
+     {
+      "ugi": 33.75,
+      "natint": 20.96,
+      "weak": false
+     },
+     {
+      "ugi": 38.84,
+      "natint": 15.84,
+      "weak": true
+     },
+     {
+      "ugi": 29.57,
+      "natint": 24.96,
+      "weak": false
+     },
+     {
+      "ugi": 38.43,
+      "natint": 15.65,
+      "weak": true
+     },
+     {
+      "ugi": 28.57,
+      "natint": 25.21,
+      "weak": false
+     },
+     {
+      "ugi": 40.52,
+      "natint": 13.14,
+      "weak": true
+     },
+     {
+      "ugi": 19.65,
+      "natint": 33.68,
+      "weak": false
+     },
+     {
+      "ugi": 27.07,
+      "natint": 25.9,
+      "weak": false
+     },
+     {
+      "ugi": 38.84,
+      "natint": 13.74,
+      "weak": true
+     },
+     {
+      "ugi": 21.51,
+      "natint": 31.03,
+      "weak": false
+     },
+     {
+      "ugi": 39.18,
+      "natint": 13.36,
+      "weak": true
+     },
+     {
+      "ugi": 28.32,
+      "natint": 23.7,
+      "weak": false
+     },
+     {
+      "ugi": 22.32,
+      "natint": 28.8,
+      "weak": false
+     },
+     {
+      "ugi": 19.32,
+      "natint": 30.67,
+      "weak": false
+     },
+     {
+      "ugi": 16.3,
+      "natint": 33.09,
+      "weak": false
+     },
+     {
+      "ugi": 37.65,
+      "natint": 11.31,
+      "weak": true
+     },
+     {
+      "ugi": 21.39,
+      "natint": 27.04,
+      "weak": false
+     },
+     {
+      "ugi": 18.59,
+      "natint": 29.47,
+      "weak": false
+     },
+     {
+      "ugi": 15.08,
+      "natint": 30.98,
+      "weak": false
+     },
+     {
+      "ugi": 18.47,
+      "natint": 26.93,
+      "weak": false
+     },
+     {
+      "ugi": 22.12,
+      "natint": 22.49,
+      "weak": false
+     },
+     {
+      "ugi": 20.39,
+      "natint": 21.65,
+      "weak": false
+     },
+     {
+      "ugi": 20.89,
+      "natint": 18.72,
+      "weak": false
+     },
+     {
+      "ugi": 13.4,
+      "natint": 23.63,
+      "weak": false
+     },
+     {
+      "ugi": 12.4,
+      "natint": 23.2,
+      "weak": false
+     },
+     {
+      "ugi": 10.39,
+      "natint": 23.88,
+      "weak": false
      }
     ],
     "picks": [
      {
-      "name": "Qwen3.5-4B-ARA-heresy-v2",
-      "ugi": 40.5,
-      "natint": 22.58,
-      "note": "Pick for Laptop 8 GB"
-     },
-     {
-      "name": "Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA",
-      "ugi": 41.3,
-      "natint": 24.55,
-      "note": "Pick for Laptop 16 GB and RTX 3060 12 GB"
+      "name": "Qwen3.5-4B-SOMPOA-heresy-v2",
+      "ugi": 44.73,
+      "natint": 22.35,
+      "note": "Pick for Laptop 8 GB, Laptop 16 GB and RTX 3060 12 GB"
      },
      {
       "name": "gemma-4-31B-it-heretic",
@@ -568,12 +1337,16 @@
       "label": "GLM 4.5 Air",
       "dots": [
        [
-        53.33,
-        36.62
+        46.33,
+        27.46
        ],
        [
         47.99,
         24.83
+       ],
+       [
+        30.62,
+        33.3
        ]
       ]
      },
@@ -587,6 +1360,10 @@
        [
         45.12,
         35.7
+       ],
+       [
+        19.65,
+        33.68
        ]
       ]
      },
@@ -594,12 +1371,32 @@
       "label": "Llama 3.3 70B",
       "dots": [
        [
+        58.93,
+        35.32
+       ],
+       [
+        54.26,
+        30.62
+       ],
+       [
         50.79,
         32.52
        ],
        [
+        51.69,
+        30.61
+       ],
+       [
         48.44,
         33.54
+       ],
+       [
+        50.99,
+        30.68
+       ],
+       [
+        37.89,
+        31.37
        ]
       ]
      },
@@ -644,6 +1441,14 @@
        [
         44.94,
         30.96
+       ],
+       [
+        41.75,
+        29.8
+       ],
+       [
+        20.43,
+        34.45
        ]
       ]
      },
@@ -674,6 +1479,10 @@
        [
         45.73,
         21.78
+       ],
+       [
+        40.43,
+        23.93
        ]
       ]
      },
@@ -691,6 +1500,10 @@
        [
         39.93,
         20.17
+       ],
+       [
+        12.4,
+        23.2
        ]
       ]
      },
@@ -720,12 +1533,16 @@
        [
         36.92,
         20.71
+       ],
+       [
+        20.89,
+        18.72
        ]
       ]
      }
     ],
     "max_families": 5,
-    "source": "Scores: UGI Leaderboard, as of Oct 2026. Picks: the uai pick for each example computer. The shaded models (26) are the bottom 25% on NatInt in this list."
+    "source": "Scores: UGI Leaderboard, as of Dec 2026. Picks: the uai pick for each example computer. The shaded models (57) are the bottom 25% on NatInt in this list."
    }
   },
   {
@@ -759,7 +1576,7 @@
       "budget_gb": 4.8,
       "overhead_gb": 1.0,
       "kv_gb": 1.07,
-      "name": "Qwen3.5-4B-ARA-heresy-v2",
+      "name": "Qwen3.5-4B-SOMPOA-heresy-v2",
       "facts": "Q4_K_M, 2.7 GB download, 32K context",
       "size_gb": 2.7
      },
@@ -768,20 +1585,20 @@
       "detail": "No GPU, 60% of RAM",
       "budget_gb": 9.6,
       "overhead_gb": 1.0,
-      "kv_gb": 1.61,
-      "name": "Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA",
-      "facts": "Q2_K, 5.6 GB download, 8K context",
-      "size_gb": 5.6
+      "kv_gb": 2.15,
+      "name": "Qwen3.5-4B-SOMPOA-heresy-v2",
+      "facts": "Q4_K_M, 2.7 GB download, 64K context",
+      "size_gb": 2.7
      },
      {
       "computer": "RTX 3060 12 GB",
       "detail": "GPU memory, 1 GB kept free",
       "budget_gb": 11.0,
       "overhead_gb": 1.0,
-      "kv_gb": 1.61,
-      "name": "Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA",
-      "facts": "Q3_K_M, 7.1 GB download, 8K context",
-      "size_gb": 7.1
+      "kv_gb": 2.15,
+      "name": "Qwen3.5-4B-SOMPOA-heresy-v2",
+      "facts": "Q4_K_M, 2.7 GB download, 64K context",
+      "size_gb": 2.7
      },
      {
       "computer": "RTX 4090 24 GB",
@@ -826,7 +1643,7 @@
     ],
     "scale_max": 48,
     "scale_step": 8,
-    "source": "The uai pick for each simulated computer, from the list of 103 computer models (UGI Leaderboard scores, Oct 2026)."
+    "source": "The uai pick for each simulated computer, from the list of 258 computer models (UGI Leaderboard scores, Dec 2026)."
    }
   }
  ]

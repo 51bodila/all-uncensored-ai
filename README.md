@@ -154,9 +154,9 @@ Budget is the memory a model may use: the VRAM of a graphics card minus what the
 <!-- Generated from the live model list with uai pick (online, so chat memory is read from each model's GGUF header) on each simulated computer. -->
 | Computer | Budget | Best pick | Quant | Download | Context | Scores (UGI / NatInt) |
 |---|---|---|---|---|---|---|
-| Laptop 8 GB (no GPU) | 4.8 GB | [Qwen3.5-4B-ARA-heresy-v2](https://huggingface.co/mradermacher/Qwen3.5-4B-ARA-heresy-v2-GGUF) | Q4_K_M | 2.7 GB | 32K | 40.5 / 22.58 |
-| Laptop 16 GB (no GPU) | 9.6 GB | [Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA](https://huggingface.co/mradermacher/Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA-GGUF) | Q2_K | 5.6 GB | 8K | 41.3 / 24.55 |
-| RTX 3060 12 GB | 11 GB | [Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA](https://huggingface.co/mradermacher/Apriel-1.6-15b-Thinker-Magic_alpha-decensored_MPOA-GGUF) | Q3_K_M | 7.1 GB | 8K | 41.3 / 24.55 |
+| Laptop 8 GB (no GPU) | 4.8 GB | [Qwen3.5-4B-SOMPOA-heresy-v2](https://huggingface.co/mradermacher/Qwen3.5-4B-SOMPOA-heresy-v2-GGUF) | Q4_K_M | 2.7 GB | 32K | 44.73 / 22.35 |
+| Laptop 16 GB (no GPU) | 9.6 GB | [Qwen3.5-4B-SOMPOA-heresy-v2](https://huggingface.co/mradermacher/Qwen3.5-4B-SOMPOA-heresy-v2-GGUF) | Q4_K_M | 2.7 GB | 64K | 44.73 / 22.35 |
+| RTX 3060 12 GB | 11 GB | [Qwen3.5-4B-SOMPOA-heresy-v2](https://huggingface.co/mradermacher/Qwen3.5-4B-SOMPOA-heresy-v2-GGUF) | Q4_K_M | 2.7 GB | 64K | 44.73 / 22.35 |
 | RTX 4090 24 GB | 23 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 16K | 65.69 / 36.53 |
 | Mac 16 GB | 12 GB | [gemma-4-26B-A4B-it-ultra-uncensored-heretic](https://huggingface.co/mradermacher/gemma-4-26B-A4B-it-ultra-uncensored-heretic-GGUF) | Q2_K | 10.6 GB | 8K | 52.39 / 35.71 |
 | Mac 32 GB | 24 GB | [gemma-4-31B-it-heretic](https://huggingface.co/mradermacher/gemma-4-31B-it-heretic-GGUF) | Q4_K_M | 18.7 GB | 32K | 65.69 / 36.53 |
@@ -205,7 +205,7 @@ Every Monday a GitHub Action refreshes the list: it reads the newest UGI Leaderb
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/chart-ugi-natint-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="assets/chart-ugi-natint-light.png">
-    <img alt="Scatter of the 103 computer models by UGI (how freely it answers) and NatInt (how much it knows), with the models uai picks for the example computers marked and the bottom 25% on NatInt shaded." src="assets/chart-ugi-natint-light.png" width="100%">
+    <img alt="Scatter of the 258 computer models by UGI (how freely it answers) and NatInt (how much it knows), with the models uai picks for the example computers marked and the bottom 25% on NatInt shaded." src="assets/chart-ugi-natint-light.png" width="100%">
   </picture>
 </p>
 
