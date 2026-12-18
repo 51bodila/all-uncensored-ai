@@ -11,7 +11,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from difflib import get_close_matches
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Optional
 
 from uai import state
 
@@ -30,11 +30,11 @@ class Model:
     natint: Optional[float] = None    # UGI Leaderboard: NatInt (general smarts)
     vision: bool = False
     hf_repo: str = ""                 # "org/repo" on Hugging Face
-    quants: Dict[str, float] = field(default_factory=dict)  # {"Q4_K_M": size_gb}
+    quants: dict[str, float] = field(default_factory=dict)  # {"Q4_K_M": size_gb}
     license: str = ""
     notes: str = ""
-    files: Dict[str, str] = field(default_factory=dict)     # {"Q4_K_M": "x.Q4_K_M.gguf"} when known
-    tags: List[str] = field(default_factory=list)
+    files: dict[str, str] = field(default_factory=dict)     # {"Q4_K_M": "x.Q4_K_M.gguf"} when known
+    tags: list[str] = field(default_factory=list)
     kind: str = "uncensored"          # "uncensored" | "original" (the maker's own model, with its refusals)
     maker: str = ""                   # who made the original model (Google, Alibaba Qwen, ...)
     author: str = ""                  # who uploaded this build (for uncensored ones: who removed the refusals)

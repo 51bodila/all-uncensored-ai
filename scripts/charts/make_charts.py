@@ -33,8 +33,10 @@ os.environ["UAI_MODELS"] = str(LIST)  # never a list cached in ~/.uncensored-ai
 sys.path.insert(0, str(REPO))
 
 from uai import detect as detect_mod  # noqa: E402
-from uai import fit  # noqa: E402
-from uai import kv  # noqa: E402
+from uai import (  # noqa: E402
+    fit,  # noqa: E402
+    kv,  # noqa: E402
+)
 from uai import models as models_mod  # noqa: E402
 
 # The computers in the README fit table, in table order.

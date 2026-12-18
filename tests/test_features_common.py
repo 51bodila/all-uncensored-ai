@@ -14,7 +14,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Optional
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,7 +82,7 @@ def _stub_models():
         natint: Optional[float] = None
         vision: bool = False
         hf_repo: str = ""
-        quants: Dict[str, float] = field(default_factory=dict)
+        quants: dict[str, float] = field(default_factory=dict)
         license: str = ""
         notes: str = ""
 

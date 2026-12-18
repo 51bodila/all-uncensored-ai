@@ -137,6 +137,7 @@ class CtrlCTests(unittest.TestCase):
 
     def test_ctrl_c_reaches_child_and_does_not_kill_it(self):
         import signal
+
         from uai import ui
         # The child plays the terminal: it sends SIGINT to its parent (as Ctrl+C does to the whole
         # foreground group), then reports whether its own SIGINT is still live (not SIG_IGN).
