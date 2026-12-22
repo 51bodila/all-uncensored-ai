@@ -93,6 +93,75 @@ class RemoveTests(FeatureTest):
                     "pulled": ["hf.co/test-org/alpha-9b-GGUF:Q4_K_M", "hf.co/gone/already-removed:Q4_K_M"],
                     "ollama_installed_by_us": False})
 
+    def _remove_assistant(self):
+        assistant = remove.plan(state.load(), self.LOCAL)[0]
+        self.assertEqual(assistant["name"], "my-ai:latest")
+        remove._forget(assistant)
+        self.assertFalse(state.load().get("my_ai"))
+
+    def test_declined_file_is_offered_again_without_ollama(self):
+        with mock.patch.object(ollama, "installed", return_value=True), \
+                mock.patch.object(ollama, "start_server", return_value=True), \
+                mock.patch.object(ollama, "list_local", return_value=self.LOCAL), \
+                mock.patch.object(ollama, "remove_model", return_value=True), \
+                mock.patch.object(remove.ui, "ask_yes_no", side_effect=[True, True, False]):
+            self.run_cmd(remove.cmd, Args(), {}, [])
+
+        mf = state.HOME / "Modelfile"
+        self.assertTrue(mf.exists())
+        with mock.patch.object(ollama, "installed", return_value=False):
+            _, preview, _ = self.run_json(remove.cmd, Args(json=True), {}, [])
+            self.assertEqual(preview["would_remove"], ["Modelfile %s" % mf])
+            self.assertTrue(mf.exists())
+            _, result, _ = self.run_json(remove.cmd, Args(json=True, yes=True), {}, [])
+            self.assertEqual(result["removed"], preview["would_remove"])
+        self.assertFalse(mf.exists())
+        self.assertNotIn("pending_modelfile", state.load())
+
+    def test_interrupted_cleanup_does_not_reclaim_another_assistant(self):
+        self._remove_assistant()
+        st = state.load()
+        self.assertFalse(remove._ours("my-ai:latest", st))
+        items = remove.plan(st, ["my-ai:latest"])
+        self.assertEqual([i["kind"] for i in items], ["file"])
+
+    def test_failed_unlink_can_be_retried(self):
+        self._remove_assistant()
+        item = remove.plan(state.load(), [])[0]
+        with mock.patch.object(remove.Path, "unlink", side_effect=PermissionError):
+            self.assertFalse(remove._remove(item))
+        retry = remove.plan(state.load(), [])
+        self.assertEqual(retry, [item])
+        self.assertTrue(remove._remove(retry[0]))
+        remove._forget(retry[0])
+        self.assertEqual(remove.plan(state.load(), []), [])
+
+    def test_changed_file_is_not_removed_or_offered_again(self):
+        self._remove_assistant()
+        item = remove.plan(state.load(), [])[0]
+        mf = state.HOME / "Modelfile"
+        mf.write_text("FROM another-model\n")
+        self.assertFalse(remove._remove(item))
+        self.assertTrue(mf.exists())
+        self.assertEqual(remove.plan(state.load(), []), [])
+
+    def test_missing_file_does_not_create_pending_cleanup(self):
+        (state.HOME / "Modelfile").unlink()
+        self._remove_assistant()
+        self.assertNotIn("pending_modelfile", state.load())
+        self.assertEqual(remove.plan(state.load(), []), [])
+
+    def test_unrelated_home_file_is_not_adopted(self):
+        facts = state.HOME / "me.md"
+        facts.write_text("private")
+        st = state.load()
+        st["my_ai"]["modelfile"] = str(facts)
+        state.save(st)
+        self.assertEqual(remove.plan(st, []), [])
+        self._remove_assistant()
+        self.assertEqual(remove.plan(state.load(), []), [])
+        self.assertTrue(facts.exists())
+
     def test_plan_only_ours(self):
         items = remove.plan(state.load(), self.LOCAL)
         names = [i["name"] for i in items]

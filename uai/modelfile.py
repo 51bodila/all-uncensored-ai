@@ -102,6 +102,7 @@ def create_my_ai(ref, num_ctx):
         return False
 
     def f(st):
+        st.pop("pending_modelfile", None)
         st["my_ai"] = {"name": MY_AI, "ref": ref, "num_ctx": int(num_ctx), "modelfile": str(mf)}
     ollama._update_state(f)
     return True
