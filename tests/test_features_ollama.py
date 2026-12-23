@@ -46,6 +46,11 @@ class FakeOllama(BaseHTTPRequestHandler):
         if self.path == "/api/generate":
             if body.get("model") == "missing":
                 self._send(404, {"error": "model 'missing' not found"})
+            elif body.get("model") == "nonsense":
+                self._send(200, {"response": "12 + 7 works by-ingesting than mixture of numbers",
+                                 "eval_count": 120, "eval_duration": 4000000000, "done": True})
+            elif body.get("prompt", "").startswith("What is 12 + 7"):
+                self._send(200, {"response": "19", "eval_count": 2, "eval_duration": 1000000000, "done": True})
             else:
                 self._send(200, {"response": "ok", "eval_count": 120, "eval_duration": 4000000000, "done": True})
         elif self.path == "/api/chat":
@@ -138,6 +143,21 @@ class HttpTests(FeatureTest):
         # think=False and a token cap: a reasoning model must not think for minutes on the speed test.
         self.assertEqual(body, {"model": "my-ai", "prompt": "Explain in 3 sentences how a car engine works",
                                 "stream": False, "think": False, "options": {"num_predict": 256}})
+
+    def test_speed_test_asks_canary_first_without_thinking(self):
+        self.assertEqual(ollama.speed_test("my-ai"), 30.0)
+        method, path, body = FakeOllama.calls[0]
+        self.assertEqual((method, path), ("POST", "/api/generate"))
+        self.assertTrue(body["prompt"].startswith("What is 12 + 7"))
+        self.assertEqual(body["think"], False)
+        self.assertEqual(body["options"], {"num_predict": 16})
+
+    def test_speed_test_rejects_a_model_that_answers_nonsense(self):
+        # A broken model that writes garbage must not be reported with a flattering speed.
+        self.assertEqual(ollama.speed_test("nonsense"), 0.0)
+        prompts = [b[2].get("prompt") for b in FakeOllama.calls if b[1] == "/api/generate"]
+        self.assertTrue(any(p.startswith("What is 12 + 7") for p in prompts))
+        self.assertNotIn("Explain in 3 sentences how a car engine works", prompts)
 
     def test_generate_error_is_returned_not_raised(self):
         r = ollama.generate("missing", "hi")
