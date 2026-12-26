@@ -141,7 +141,7 @@ def cmd(args, hw, models):
         return ollama.fail(js, "%s does not run on Windows yet, only on macOS and Linux." % TOOLS[tool])
     if not ollama.installed():
         return ollama.fail(js, "Ollama is not installed. Run uai first.")
-    ver = ollama.version()
+    ver = ollama.version(local=True)
     if not ollama.version_at_least(ver, ollama.LAUNCH_MIN_VERSION):
         hint = ollama.update_hint()
         return ollama.fail(js, "`ollama launch` needs Ollama 0.15 or newer (you have %s). %s" % (ver or "unknown", hint),
