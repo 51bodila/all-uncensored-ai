@@ -210,6 +210,17 @@ class InstallFlowTests(unittest.TestCase):
         self.assertFalse(json.loads(out)["ok"])
         self.assertEqual(calls, [])
 
+    def test_speed_test_failure_marks_speed_unknown(self):
+        calls, mods = fakes()
+        mods["ollama"].speed_test = lambda name: (_ for _ in ()).throw(RuntimeError("boom"))
+        code, out, _ = self.run_main(["install", "alpha-9b", "--yes", "--json", "--profile", "rtx3060"], mods)
+        self.assertEqual(code, 0)
+        data = json.loads(out)
+        self.assertIsNone(data["tokens_per_s"])
+        self.assertFalse(data["slow"])
+        self.assertIn("speed", data["warning"].lower())
+        self.assertIsNone(state.load()["model"]["tokens_per_s"])
+
     def test_slow_speed_offers_next_smaller(self):
         calls, mods = fakes(tps=3.0)
         code, out, _ = self.run_main(["install", "delta-14b", "--yes", "--json", "--profile", "rtx3060"], mods)
