@@ -659,6 +659,24 @@ def lookup_scored(rows, workers=6, timeout=30):
     return found
 
 
+def _first_usable_entries(candidates, row, timeout, kind="uncensored"):
+    """Prefer popular copies, but keep trying if a repo cannot supply a runnable quant."""
+    for rid, item in sorted(candidates, key=lambda c: -(c[1].get("downloads") or 0)):
+        try:
+            info = fetch_json("%s/%s?blobs=true" % (HF_SEARCH, rid), timeout=timeout)
+        except (RuntimeError, ValueError):
+            continue
+        quants, mmproj = quants_from_siblings(info.get("siblings"))
+        info["tags"] = item.get("tags") or info.get("tags")
+        info["downloads"] = item.get("downloads", info.get("downloads"))
+        info["likes"] = item.get("likes", info.get("likes"))
+        info["createdAt"] = info.get("createdAt") or item.get("createdAt")
+        entries = build_entries(rid, info, row, quants, mmproj, kind=kind)
+        if entries:
+            return entries
+    return []
+
+
 def find_new(models, board, cutoff, max_new=60, timeout=30):
     """New entries to add. Raises RuntimeError when Hugging Face cannot be searched."""
     have = existing_keys(models)
@@ -686,25 +704,14 @@ def find_new(models, board, cutoff, max_new=60, timeout=30):
             continue
         if row is not None and (row["w10"] or 0) < MIN_ANSWERS:
             continue
-        g = groups.get(key)
-        if g is None or (it.get("downloads") or 0) > (g[1].get("downloads") or 0):
-            groups[key] = (rid, it, row)
-    ranked = sorted(groups.values(), key=lambda g: (g[2] is None, -(g[2]["ugi"] if g[2] else 0),
-                                                    -(g[1].get("downloads") or 0)))
+        groups.setdefault(key, (row, []))[1].append((rid, it))
+    ranked = sorted(groups.values(), key=lambda g: (g[0] is None, -(g[0]["ugi"] if g[0] else 0),
+                                                    -max(it.get("downloads") or 0 for _, it in g[1])))
     added, models_added = [], 0
-    for rid, it, row in ranked:
+    for row, candidates in ranked:
         if models_added >= max_new:
             break
-        try:
-            info = fetch_json("%s/%s?blobs=true" % (HF_SEARCH, rid), timeout=timeout)
-        except (RuntimeError, ValueError):
-            continue
-        quants, mmproj = quants_from_siblings(info.get("siblings"))
-        info["tags"] = it.get("tags") or info.get("tags")
-        info["downloads"] = it.get("downloads", info.get("downloads"))
-        info["likes"] = it.get("likes", info.get("likes"))
-        info["createdAt"] = info.get("createdAt") or it.get("createdAt")
-        entries = build_entries(rid, info, row, quants, mmproj)
+        entries = _first_usable_entries(candidates, row, timeout)
         if entries:
             added.extend(entries)
             models_added += 1
@@ -734,17 +741,7 @@ def find_originals(models, board, cutoff, max_new=15, timeout=30, now=None):
                  if norm_name(rid) == norm_name(row["name"]) or base_model_of(it) == row["link"]]
         if not cands or len(seen) >= max_new:
             continue
-        rid, it = max(cands, key=lambda c: c[1].get("downloads") or 0)
-        try:
-            info = fetch_json("%s/%s?blobs=true" % (HF_SEARCH, rid), timeout=timeout)
-        except (RuntimeError, ValueError):
-            continue
-        quants, mmproj = quants_from_siblings(info.get("siblings"))
-        info["tags"] = it.get("tags") or info.get("tags")
-        info["downloads"] = it.get("downloads", info.get("downloads"))
-        info["likes"] = it.get("likes", info.get("likes"))
-        info["createdAt"] = info.get("createdAt") or it.get("createdAt")
-        es = build_entries(rid, info, row, quants, mmproj, kind="original")
+        es = _first_usable_entries(cands, row, timeout, kind="original")
         if es:
             seen.add(row["link"])
             added.extend(es)
