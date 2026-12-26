@@ -177,9 +177,8 @@ def gguf_file_for(quant, filenames):
         cands = [f for f in cands if "-of-" not in f.lower()] or cands
     if len(cands) == 1:
         return cands[0]
-    if len(cands) > 1:
-        return sorted(cands, key=len)[0]
-    return None
+    unique = set(cands)
+    return next(iter(unique)) if len(unique) == 1 else None
 
 
 def hf_files(repo, timeout=10):
