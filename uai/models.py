@@ -623,10 +623,13 @@ def missing_repos(list_path):
     """Hugging Face repos the weekly check found deleted (models-status.json next to the list)."""
     status = Path(list_path).with_name("models-status.json")
     try:
-        data = json.loads(status.read_text(encoding="utf-8"))
+        data = json.loads(status.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         data = {}
-    gone = {str(r).lower() for r in (data.get("missing") or []) if r}
+    missing = data.get("missing") if isinstance(data, dict) else None
+    if not isinstance(missing, list):
+        return _BROKEN_TEMPLATES.copy()
+    gone = {r.lower() for r in missing if isinstance(r, str) and r}
     return gone | _BROKEN_TEMPLATES
 
 
