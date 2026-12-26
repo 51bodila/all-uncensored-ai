@@ -317,3 +317,5 @@ MIT. See [LICENSE](LICENSE).
   Made by <a href="https://x.com/0xCodila">@0xCodila</a><br>
   <sub>Follow on X for updates to the model list.</sub>
 </p>
+
+Phone picks can be restricted to originals or uncensored models with `uai phone "8 GB android" --kind original` or `--kind uncensored`. The default `--kind all` keeps both; `--table` accepts the same filter.
