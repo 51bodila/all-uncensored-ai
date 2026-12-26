@@ -109,6 +109,8 @@ def _request(path, payload=None, timeout=30, method=None):
             msg = json.loads(e.read().decode("utf-8", "replace")).get("error") or str(e)
         except Exception:
             msg = str(e)
+        finally:
+            e.close()
         raise OllamaError(msg)
     except (urllib.error.URLError, OSError, ValueError) as e:
         raise OllamaError("cannot reach Ollama at %s (%s)" % (base_url(), getattr(e, "reason", e)))
