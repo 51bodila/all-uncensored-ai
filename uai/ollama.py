@@ -117,15 +117,44 @@ def _request(path, payload=None, timeout=30, method=None):
     try:
         return json.loads(body)
     except ValueError:
-        # a streamed reply: keep the last JSON line
+        # Preserve generated fragments as well as the final event and metrics.
         last = {}
+        fragments = {"response": [], "thinking": []}
+        message_fragments = {"content": [], "thinking": []}
+        role, tool_calls = None, []
         for line in body.splitlines():
             line = line.strip()
             if line:
                 try:
                     last = json.loads(line)
+                    if isinstance(last, dict):
+                        for key in fragments:
+                            if isinstance(last.get(key), str):
+                                fragments[key].append(last[key])
+                        message = last.get("message")
+                        if isinstance(message, dict):
+                            role = message.get("role") or role
+                            for key in message_fragments:
+                                if isinstance(message.get(key), str):
+                                    message_fragments[key].append(message[key])
+                            if isinstance(message.get("tool_calls"), list):
+                                tool_calls.extend(message["tool_calls"])
                 except ValueError:
                     pass
+        if isinstance(last, dict):
+            for key, parts in fragments.items():
+                if parts:
+                    last[key] = "".join(parts)
+            if any(message_fragments.values()) or role or tool_calls:
+                message = dict(last["message"]) if isinstance(last.get("message"), dict) else {}
+                for key, parts in message_fragments.items():
+                    if parts:
+                        message[key] = "".join(parts)
+                if role:
+                    message["role"] = role
+                if tool_calls:
+                    message["tool_calls"] = tool_calls
+                last["message"] = message
         return last
 
 
