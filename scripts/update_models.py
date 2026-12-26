@@ -543,6 +543,7 @@ def build_entries(repo, info, row, quants, mmproj, kind="uncensored"):
                               % (fmt_count(dl), "{:,}".format(likes)))
     out = []
     if "Q4_K_M" in quants and quants["Q4_K_M"][0] / 1e9 <= MAX_GB:
+        # Site contract: lists.js reads computer quants as [size_gb, file_count].
         qs = {q: [gb(quants[q][0], 1), quants[q][1]] for q in COMPUTER_QUANTS if q in quants}
         size = qs["Q4_K_M"][0]
         e = dict(common)
@@ -556,6 +557,7 @@ def build_entries(repo, info, row, quants, mmproj, kind="uncensored"):
         out.append(e)
     phone_q = {q: gb(quants[q][0], 2) for q in PHONE_QUANTS
                if q in quants and quants[q][1] == 1 and quants[q][0] / 1e9 <= PHONE_MAX_GB}
+    # Site contract: lists.js compares phone quants as a scalar size in GB.
     if phone_q and total is not None and total <= PHONE_MAX_PARAMS_B:
         size = phone_q.get("Q4_K_M") or max(phone_q.values())
         e = dict(common)
