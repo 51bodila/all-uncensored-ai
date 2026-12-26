@@ -14,6 +14,7 @@ Rules (see SPEC.md):
 """
 
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -363,12 +364,15 @@ class LookupFailed(Exception):
 
 
 def sizes_from_siblings(siblings):
-    """HF API 'siblings' -> ({QUANT: gb}, {QUANT: first file}). Split GGUF parts are added up."""
-    total, files = {}, {}
+    """HF API 'siblings' -> sizes and first files for unambiguous, complete GGUF models."""
+    groups = {}
     for s in siblings or []:
         if not isinstance(s, dict):
             continue
         name = s.get("rfilename") or s.get("path") or ""
+        if not isinstance(name, str):
+            continue
+        name = name.replace("\\", "/")
         base = name.replace("\\", "/").rsplit("/", 1)[-1]
         if not base.lower().endswith(".gguf") or base.lower().startswith("mmproj"):
             continue
@@ -378,11 +382,32 @@ def sizes_from_siblings(siblings):
         size = s.get("size")
         if size is None and isinstance(s.get("lfs"), dict):
             size = s["lfs"].get("size")
-        if not size:
+        split = re.fullmatch(r"(.+)-(\d{5})-of-(\d{5})\.gguf", name, re.I)
+        group_name = split[1] if split else name
+        part, count = (int(split[2]), int(split[3])) if split else (1, 1)
+        group = groups.setdefault(quant, {}).setdefault(group_name,
+                                                       {"count": count, "parts": {}, "valid": True})
+        try:
+            size = int(size) if not isinstance(size, bool) else 0
+        except (TypeError, ValueError, OverflowError):
+            size = 0
+        if size <= 0 or count != group["count"] or not 1 <= part <= count:
+            group["valid"] = False
+        previous = group["parts"].get(part)
+        if previous is not None and previous != (name, size):
+            group["valid"] = False
+        group["parts"][part] = (name, size)
+
+    sizes, files = {}, {}
+    for quant, candidates in groups.items():
+        if len(candidates) != 1:
+            continue  # different models with the same quant cannot be selected by a quant tag
+        group = next(iter(candidates.values()))
+        if not group["valid"] or len(group["parts"]) != group["count"]:
             continue
-        total[quant] = total.get(quant, 0) + int(size)
-        files.setdefault(quant, name)
-    return {q: round(b / 1e9, 2) for q, b in total.items()}, files
+        sizes[quant] = round(sum(size for _, size in group["parts"].values()) / 1e9, 2)
+        files[quant] = group["parts"][1][0]
+    return sizes, files
 
 
 def hf_lookup(repo, timeout=HF_TIMEOUT):
