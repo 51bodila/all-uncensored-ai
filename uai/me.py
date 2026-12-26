@@ -3,8 +3,6 @@
 Facts live in HOME/me.md (on this computer only). my-ai is rebuilt after each change.
 """
 
-import os
-
 from uai import modelfile, ollama, state, ui
 
 HEADER = "# Facts about me (used by my-ai, stays on this computer)\n"
@@ -35,13 +33,7 @@ def add_fact(text):
 
 def _write_private(path, text):
     """Write a file only this user can read (0600 on macOS/Linux; umask would give 0644)."""
-    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(text)
-    try:
-        os.chmod(str(path), 0o600)  # a file made by an older uai
-    except OSError:
-        pass
+    modelfile.write_private(path, text)
 
 
 def clear_facts():
