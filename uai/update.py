@@ -268,5 +268,7 @@ def cmd(args, hw, models):
     if not ui.ask_yes_no(result["message"], default=True, assume_yes=ollama.is_yes(args)):
         ui.info("Kept your current model.")
         return 0
-    best = entry_parts((fit.pick(items, hw) or {}).get("pick"), hw)
+    current, _ = installed_model(st, items)
+    kind = getattr(current, "kind", None) or "uncensored"
+    best = entry_parts((fit.pick(items, hw, kind=kind) or {}).get("pick"), hw)
     return 0 if switch(best, hw, ollama.is_yes(args), (result.get("current") or {}).get("ref")) else 1
