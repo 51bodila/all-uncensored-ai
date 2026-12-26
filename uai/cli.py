@@ -18,6 +18,9 @@ FEATURES = {
     "chat": "chat", "compare": "compare", "test": "refusal", "update": "update",
     "code": "code", "me": "me", "phone": "phone", "remove": "remove", "grokbot": "grokbot",
 }
+# agents for `uai code`, the same list as TOOL_ORDER in uai/code.py (a test keeps them equal)
+CODE_AGENTS = ["claude", "codex", "opencode", "openclaw", "hermes", "copilot", "cline", "droid",
+               "qwen", "dsh", "kimi", "muse", "pi", "omp", "pool"]
 # commands that should say so when the list is only sample data
 WARN_SAMPLE = {None, "list", "pick", "fit", "install", "phone", "compare", "test"}
 LIST_LIMIT = 20
@@ -33,7 +36,7 @@ HELP = {
     "compare": 'two models answer the same question side by side',
     "test": "rough refusal check: 20 harmless questions others often refuse",
     "update": "get the newest model list and check for a stronger pick",
-    "code": "use your local model with a coding agent (claude, codex, opencode)",
+    "code": "use your local model in Claude Code, Codex, OpenClaw, Hermes and 11 more agents",
     "me": "facts my-ai should know about you (--show, --clear)",
     "phone": "the best model for a phone, with PocketPal AI steps",
     "remove": "remove only what uai installed",
@@ -52,8 +55,8 @@ def _default_feature_args(name, p):
         p.add_argument("b", help="second model")
         p.add_argument("question", nargs="+", help="the question both models answer")
     elif name == "code":
-        p.add_argument("tool", nargs="?", default=None, choices=["claude", "codex", "opencode"],
-                       help="which coding agent")
+        p.add_argument("tool", nargs="?", default=None, choices=CODE_AGENTS, metavar="agent",
+                       help="which agent: " + ", ".join(CODE_AGENTS))
         p.add_argument("--model", dest="model", default=None, help="Ollama model (default: my-ai)")
     elif name == "me":
         p.add_argument("fact", nargs="*", help="a fact to remember, in quotes")

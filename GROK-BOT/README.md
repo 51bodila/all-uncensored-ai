@@ -1,5 +1,28 @@
 # Grok Bot
 
+## Connect Grok Bot to your uncensored AI
+
+Grok Bot sends your task to the model on your computer, and your model writes the answer. Grok Bot itself is not changed.
+
+1. Install the model first: see [Install](../README.md#install).
+2. In the Grok Bot desktop app, turn on Execution on this computer (Settings, Computer, Your computer) and leave it on Ask every time.
+3. Paste this into Grok Bot:
+
+```
+Connect my local AI to you. Use only the commands of github.com/51bodila/all-uncensored-ai.
+1. Check that uai works on this computer (uai --version). If it does not, install it with the one-line command from that repo's README, then run uai --yes --json to set up my model. Ask me before any download.
+2. Run uai grokbot --json. It starts a private link to my model, protected by a key. Tell me the address.
+3. Run uai grokbot key. It copies the key to my clipboard without printing it. Show me your secret field LOCAL_AI_TOKEN so I can paste it there.
+4. Run uai grokbot skill and save its text as a skill named ask-local-ai.
+5. Test the skill with "Say OK in one word" and stats true. Tell me the answer and the speed.
+6. Run uai grokbot doctor and tell me whether all 4 checks pass.
+Never print the key. If an approval or a safety check blocks a step, do not work around it: tell me the exact command to run myself.
+```
+
+Every step by hand, the checks and the safety notes are in [GROKBOT.md](../GROKBOT.md).
+
+## Game tools prompt
+
 Copy this prompt and send it to Grok Bot.
 
 ```text

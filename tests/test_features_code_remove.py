@@ -6,13 +6,13 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_features_common import Args, FeatureTest, make_model, spec_num_ctx, state  # noqa: E402
 
-from uai import code, fit, ollama, remove  # noqa: E402
+from uai import cli, code, fit, ollama, remove  # noqa: E402
 
 M = make_model("alpha-9b", name="Alpha 9B", hf_repo="test-org/alpha-9b-GGUF", quants={"Q4_K_M": 5.5})
 
 
 class CodeTests(FeatureTest):
-    def patches(self, version="0.40.21", local=("my-ai:latest",), caps=("completion", "tools")):
+    def patches(self, version="0.40.21", local=("my-ai:latest",), caps=("completion", "tools"), knows=True):
         ps = [mock.patch.object(ollama, "installed", return_value=True),
               mock.patch.object(ollama, "exe", return_value="/usr/bin/ollama"),
               mock.patch.object(ollama, "version", return_value=version),
@@ -20,10 +20,50 @@ class CodeTests(FeatureTest):
               mock.patch.object(ollama, "list_local", return_value=list(local)),
               mock.patch.object(ollama, "show", return_value={"capabilities": list(caps)}),
               mock.patch.object(fit, "num_ctx_for", side_effect=spec_num_ctx),
+              mock.patch.object(code, "launch_knows", return_value=knows),
+              mock.patch.object(code.platform, "system", return_value="Linux"),
               mock.patch("shutil.which", return_value="/usr/bin/x")]
         for p in ps:
             p.start()
             self.addCleanup(p.stop)
+
+    def test_15_agents_everywhere(self):
+        self.assertEqual(len(code.TOOL_ORDER), 15)
+        self.assertEqual(cli.CODE_AGENTS, code.TOOL_ORDER)
+        self.assertEqual(set(code.INSTALL_HINTS), set(code.TOOLS))
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "README.md"), encoding="utf-8") as f:
+            readme = f.read()
+        for tool in code.TOOL_ORDER:
+            self.assertIn("`uai code %s`" % tool, readme)
+
+    def test_every_agent_command(self):
+        self.patches()
+        for tool in code.TOOL_ORDER:
+            c, data, _ = self.run_json(code.cmd, Args(json=True, tool=tool), {"budget_gb": 24}, [M])
+            self.assertEqual(c, 0)
+            self.assertEqual(data["command"], ["ollama", "launch", tool, "--model", "my-ai:latest"])
+
+    def test_ollama_too_old_for_agent(self):
+        self.patches(knows=False)
+        c, data, _ = self.run_json(code.cmd, Args(json=True, tool="kimi"), {"budget_gb": 24}, [M])
+        self.assertEqual(c, 1)
+        self.assertIn("Update Ollama", data["error"])
+
+    def test_muse_not_on_windows(self):
+        self.patches()
+        with mock.patch.object(code.platform, "system", return_value="Windows"):
+            c, data, _ = self.run_json(code.cmd, Args(json=True, tool="muse"), {"budget_gb": 24}, [M])
+        self.assertEqual(c, 1)
+        self.assertIn("Windows", data["error"])
+
+    def test_launch_knows_reads_help(self):
+        text = b"Supported integrations:\n  claude          Claude Code\n  pi              Pi\n"
+        with mock.patch.object(code.subprocess, "run", return_value=mock.Mock(stdout=text)):
+            self.assertTrue(code.launch_knows("ollama", "pi"))
+            self.assertFalse(code.launch_knows("ollama", "pool"))
+        with mock.patch.object(code.subprocess, "run", return_value=mock.Mock(stdout=b"error")):
+            self.assertIsNone(code.launch_knows("ollama", "pi"))
 
     def test_launch_argv(self):
         self.assertEqual(code.launch_argv("ollama", "claude", "my-ai"),
