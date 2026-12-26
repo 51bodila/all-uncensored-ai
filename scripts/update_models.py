@@ -540,7 +540,7 @@ def build_entries(repo, info, row, quants, mmproj, kind="uncensored"):
     }
     if not scored and kind == "uncensored":
         common["untested"] = ("%s downloads last month · %s likes. Not on the leaderboard yet, so it has no scores."
-                              % (fmt_count(dl), "{:,}".format(likes)))
+                              % (fmt_count(dl), f"{likes:,}"))
     out = []
     if "Q4_K_M" in quants and quants["Q4_K_M"][0] / 1e9 <= MAX_GB:
         qs = {q: [gb(quants[q][0], 1), quants[q][1]] for q in COMPUTER_QUANTS if q in quants}

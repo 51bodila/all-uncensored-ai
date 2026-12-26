@@ -200,7 +200,7 @@ def box(title, lines):
     """A framed block with a title. Long lines wrap inside the frame."""
     stream = _out()
     uni = _unicode_ok(stream)
-    h, v, tl, tr, bl, br = (u"\u2500", u"\u2502", u"\u250c", u"\u2510", u"\u2514", u"\u2518") if uni \
+    h, v, tl, tr, bl, br = ("\u2500", "\u2502", "\u250c", "\u2510", "\u2514", "\u2518") if uni \
         else ("-", "|", "+", "+", "+", "+")
     max_inner = max(20, term_width() - 4)
     wrapped = []
