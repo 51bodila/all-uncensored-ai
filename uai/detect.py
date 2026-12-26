@@ -407,7 +407,11 @@ def finish(info):
     else:
         usable = [g for g in gpus if g.get("vendor") != "apple" and (g.get("vram_gb") or 0) >= MIN_GPU_GB]
         if usable:
-            top = max(usable, key=lambda g: g["vram_gb"])["vendor"]
+            totals = {}
+            for gpu in usable:
+                vendor = gpu["vendor"]
+                totals[vendor] = totals.get(vendor, 0.0) + gpu["vram_gb"]
+            top = max(totals, key=totals.get)
             same = [g for g in usable if g.get("vendor") == top]
             vram = round(sum(g["vram_gb"] for g in same), 1)
             hw["mode"] = "gpu"
