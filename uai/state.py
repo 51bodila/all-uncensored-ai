@@ -60,6 +60,14 @@ def load():
         data = {}
     out = copy.deepcopy(DEFAULTS)
     out.update(data)
+    pulled = out["pulled"]
+    out["pulled"] = [r for r in pulled if isinstance(r, str) and r] if isinstance(pulled, list) else []
+    if out["my_ai"] is not None and not isinstance(out["my_ai"], dict):
+        out["my_ai"] = None
+    if out["model"] is not None and not isinstance(out["model"], (dict, str)):
+        out["model"] = None
+    if not isinstance(out["ollama_installed_by_us"], bool):
+        out["ollama_installed_by_us"] = False
     return out
 
 
