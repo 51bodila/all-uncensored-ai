@@ -302,6 +302,18 @@ class SiblingsTests(unittest.TestCase):
         self.assertEqual(sizes, {"Q4_K_M": 4.9, "Q8_0": 8.5})
         self.assertEqual(files["Q8_0"], "Q8_0/m-Q8_0-00001-of-00002.gguf")
 
+    def test_sizes_from_siblings_separates_variants_and_skips_prefixed_mmproj(self):
+        sib = [
+            {"rfilename": "Example-9B-Q4_K_M.gguf", "size": 5_600_000_000},
+            {"rfilename": "Example-9B-UD-Q4_K_M.gguf", "size": 5_800_000_000},
+            {"rfilename": "Example-9B.mmproj-F16.gguf", "size": 600_000_000},
+            {"rfilename": "Example-9B-mmproj-BF16.gguf", "size": 500_000_000},
+            {"rfilename": "Example-9B-imatrix.gguf", "size": 100_000_000},
+        ]
+        sizes, files = fit.sizes_from_siblings(sib)
+        self.assertEqual(sizes, {"Q4_K_M": 5.6})
+        self.assertEqual(files["Q4_K_M"], "Example-9B-Q4_K_M.gguf")
+
 
 if __name__ == "__main__":
     unittest.main()
