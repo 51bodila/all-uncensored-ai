@@ -428,7 +428,9 @@ def computer_fit(size_gb):
 
 
 def phone_fit(size_gb):
-    ram = 4 if size_gb <= 2.0 else 6 if size_gb <= 2.6 else 8 if size_gb <= 4.5 else 12 if size_gb <= 5.5 else 16
+    # An unqualified phone hint must satisfy the stricter iPhone rule (45%).
+    ram = next((r for r in (4, 6, 8, 12, 16, 24, 32, 48, 64) if size_gb <= r * 0.45 + 1e-9),
+               int(-(-size_gb // 0.45)))
     return "Needs a phone with %d GB of memory or more (%g GB download)" % (ram, size_gb)
 
 
