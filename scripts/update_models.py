@@ -569,12 +569,21 @@ def build_entries(repo, info, row, quants, mmproj, kind="uncensored"):
     return out
 
 
+def _unambiguous_names(board):
+    by_name, ambiguous = {}, set()
+    for row in board:
+        name = norm_name(row["name"])
+        previous = by_name.get(name)
+        if previous is not None and previous["link"] != row["link"]:
+            ambiguous.add(name)
+        by_name[name] = row
+    return {name: row for name, row in by_name.items() if name not in ambiguous}
+
+
 def refresh_scores(models, board):
     """Refresh ugi/natint/score/w10/answers of existing entries from the leaderboard. Returns changed count."""
     by_link = {r["link"]: r for r in board}
-    by_norm = {}
-    for r in board:
-        by_norm.setdefault(norm_name(r["name"]), r)
+    by_norm = _unambiguous_names(board)
     changed = 0
     for m in models:
         row = by_link.get(re.sub(r"^https?://huggingface\.co/", "", m.get("hf") or "").lower())
@@ -663,9 +672,7 @@ def find_new(models, board, cutoff, max_new=60, timeout=30):
     """New entries to add. Raises RuntimeError when Hugging Face cannot be searched."""
     have = existing_keys(models)
     by_link = {r["link"]: r for r in board}
-    by_norm = {}
-    for r in board:
-        by_norm.setdefault(norm_name(r["name"]), r)
+    by_norm = _unambiguous_names(board)
     pool = search_pool(cutoff, timeout=timeout)
     wanted = [r for r in board if not r["foundation"] and (r["w10"] or 0) >= MIN_ANSWERS and r["ugi"] >= MIN_UGI
               and r["link"] not in have and norm_name(r["name"]) not in have]
