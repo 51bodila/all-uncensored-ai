@@ -467,7 +467,6 @@ def _pipeline(ollama, modelfile, ref, size, num_ctx, args):
             extra["hint"] = ("Downloads over 20 GB always need a yes from the person. After they agree, run "
                              "again with UAI_ALLOW_LARGE_DOWNLOAD=1.")
         return 0.0, ("The download of %s did not finish." % ref, extra)
-    state.add_pulled(ref)
     note = getattr(modelfile, "context_note", None)
     ui.info(note(num_ctx) if note else
             "Context: %d tokens. Ollama's default is only 4096 tokens on GPUs under 24 GB "
