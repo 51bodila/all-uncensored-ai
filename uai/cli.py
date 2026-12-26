@@ -63,6 +63,7 @@ def _default_feature_args(name, p):
         p.add_argument("--show", action="store_true", help="show the saved facts")
         p.add_argument("--clear", action="store_true", help="delete all saved facts")
     elif name == "phone":
+        p.add_argument("--offline", action="store_true", help="use cached filenames without remote requests")
         p.add_argument("phone", nargs="*", help='phone model or RAM in GB, e.g. "iPhone 15" or 8')
         p.add_argument("--table", action="store_true",
                        help="best model for 4, 6, 8, 12 and 16 GB phones, iPhone and Android")
@@ -100,9 +101,11 @@ def build_parser(hook=None):
     sp.add_argument("--kind", choices=["all", "uncensored", "original"], default="all",
                     help="uncensored models, original models from their makers, or all (default)")
     sp = add("pick")
+    sp.add_argument("--offline", action="store_true", help="use cached metadata without remote requests")
     sp.add_argument("--kind", choices=["both", "uncensored", "original"], default="both",
                     help="best uncensored and best original side by side (default), or only one kind")
     sp = add("fit")
+    sp.add_argument("--offline", action="store_true", help="use cached metadata without remote requests")
     sp.add_argument("query", nargs="+", help="model name, id, Copy command, hf.co/org/repo:QUANT or org/repo")
     sp = add("install")
     sp.add_argument("target", nargs="+", help="list id or name, Copy command, hf.co/org/repo:QUANT or org/repo")
@@ -335,7 +338,7 @@ def _pick_json(r, hw):
 
 def cmd_pick(args, hw, models, source):
     kind = getattr(args, "kind", None) or "both"
-    online = not getattr(args, 'profile', None)
+    online = not getattr(args, 'profile', None) and not getattr(args, 'offline', False)
     if kind == "both":
         both = fit.pick_both(models, hw, online=online)
         r, other = both["uncensored"], both["original"]
@@ -389,7 +392,7 @@ def _show_fit(r, hw):
 
 
 def cmd_fit(args, hw, models, source):
-    r = fit.fit_query(_joined(args.query), models, hw)
+    r = fit.fit_query(_joined(args.query), models, hw, online=not getattr(args, "offline", False))
     if args.json:
         out = {"ok": r["label"] in ("fits", "slow")}
         out.update(fit.fit_dict(r, hw))
