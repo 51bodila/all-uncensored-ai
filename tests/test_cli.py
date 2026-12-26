@@ -14,7 +14,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from uai import cli, state, ui  # noqa: E402
+from uai import cli, fit, state, ui  # noqa: E402
 
 SAMPLE = ROOT / "data" / "models.sample.json"
 ANSI = re.compile(r"\x1b\[")
@@ -208,6 +208,19 @@ class InstallFlowTests(unittest.TestCase):
         code, out, _ = self.run_main(["install", "alpha-9b", "--json", "--profile", "rtx3060"], mods)
         self.assertEqual(code, 1)
         self.assertFalse(json.loads(out)["ok"])
+        self.assertEqual(calls, [])
+
+    def test_unknown_size_json_returns_error_instead_of_prompting(self):
+        calls, mods = fakes()
+        with mock.patch.object(fit, "hf_lookup", side_effect=fit.LookupFailed("offline", "no network")), \
+                mock.patch.object(ui, "ask_yes_no", side_effect=AssertionError("prompted in --json mode")):
+            code, out, _ = self.run_main(
+                ["install", "hf.co/o/m-GGUF:Q4_K_M", "--json", "--profile", "rtx3060"], mods)
+        self.assertEqual(code, 1)
+        data = json.loads(out)
+        self.assertFalse(data["ok"])
+        self.assertIn("unknown", data["error"].lower())
+        self.assertIn("over 20 GB", data["error"])
         self.assertEqual(calls, [])
 
     def test_slow_speed_offers_next_smaller(self):
