@@ -25,6 +25,35 @@ def ranked(*pairs):
     return [{"model": m, "quant": "Q4_K_M", "size_gb": 5.0, "label": "fits", "composite": c} for m, c in pairs]
 
 
+class DownloadTests(unittest.TestCase):
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, n=-1):
+            return b'{"ok": true}'
+
+    def test_download_cache_busts_and_forbids_cache(self):
+        seen = {}
+
+        def fake_urlopen(req, timeout=0):
+            seen["url"] = req.full_url
+            seen["cache"] = req.get_header("Cache-control")
+            return self.Response()
+
+        with mock.patch("uai.update.time.time", return_value=1234567890), \
+                mock.patch.object(update.urllib.request, "urlopen", side_effect=fake_urlopen):
+            data = update._download("https://example.com/list.json?x=1")
+            self.assertEqual(data, b'{"ok": true}')
+            self.assertEqual(seen["url"], "https://example.com/list.json?x=1&v=1234567890")
+            self.assertEqual(seen["cache"], "no-cache")
+            update._download("https://example.com/list.json")
+            self.assertEqual(seen["url"], "https://example.com/list.json?v=1234567890")
+
+
 class FetchTests(FeatureTest):
     def test_validate(self):
         items = update.validate(SAMPLE)
