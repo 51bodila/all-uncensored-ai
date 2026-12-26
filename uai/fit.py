@@ -14,6 +14,7 @@ Rules (see SPEC.md):
 """
 
 import json
+from bisect import bisect_left, bisect_right
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -153,8 +154,8 @@ def _percentiles(values):
         if n == 1:
             out.append(1.0)
             continue
-        below = sum(1 for x in scored if x < v)
-        equal = sum(1 for x in scored if x == v)
+        below = bisect_left(scored, v)
+        equal = bisect_right(scored, v) - below
         out.append((below + (equal - 1) / 2.0) / (n - 1))
     return out
 
