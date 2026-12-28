@@ -194,7 +194,22 @@ def plan(st, items, hw):
         ranked = fit.rank(items, hw)
         picked = fit.pick(items, hw) or {}
     best = entry_parts(picked.get("pick") if isinstance(picked, dict) else picked, hw)
-    return diff(cur_m, cur_ref, best, ranked)
+    result = diff(cur_m, cur_ref, best, ranked)
+    cur_quant = quant_of_ref(cur_ref)
+    cur_size = (ollama.mattr(cur_m, "quants") or {}).get((cur_quant or "").upper())
+    if cur_m is not None and cur_size is not None and best[0] is not None:
+        # The installed file does not need downloading again, so only recheck its memory fit.
+        current_label = fit.label_for(cur_size, dict(hw, free_disk_gb=None), cur_m, cur_quant)
+        best_label = fit.label_for(best[2], hw, best[0], best[1])
+        improves_fit = (current_label == "no" and best_label in ("fits", "slow")) or \
+                       (current_label == "slow" and best_label == "fits")
+        if improves_fit:
+            result["switch"] = True
+            result["message"] = ("Your current %s %s no longer fits fully in the available memory. "
+                                 "Switch to %s %s for this computer?"
+                                 % (ollama.mattr(cur_m, "name"), cur_quant,
+                                    ollama.mattr(best[0], "name"), best[1]))
+    return result
 
 
 # ------------------------------------------------------------------ switch
