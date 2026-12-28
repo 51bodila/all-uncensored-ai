@@ -173,7 +173,8 @@ def kv_cost(meta):
         kv_heads = heads
     if not layers or kv_heads is None:
         return None
-    layers = int(layers)
+    if not isinstance(layers, int) or isinstance(layers, bool) or layers <= 0:
+        return None
     if isinstance(heads, list):
         heads = max(heads) if heads else None
     emb = g("embedding_length")
@@ -184,9 +185,14 @@ def kv_cost(meta):
     v_swa = g("attention.value_length_swa") or v_len
 
     if isinstance(kv_heads, list):  # per layer; 0 = no KV cache in that layer
-        per_layer = [int(h) for h in kv_heads[:layers]]
+        if len(kv_heads) != layers or any(not isinstance(h, int) or isinstance(h, bool) or h < 0
+                                         for h in kv_heads):
+            return None
+        per_layer = list(kv_heads)
     else:
-        per_layer = [int(kv_heads)] * layers
+        if not isinstance(kv_heads, int) or isinstance(kv_heads, bool) or kv_heads < 0:
+            return None
+        per_layer = [kv_heads] * layers
         every = g("full_attention_interval")
         if every and int(every) > 1:  # hybrid: only every Nth layer has attention
             per_layer = [h if (i + 1) % int(every) == 0 else 0 for i, h in enumerate(per_layer)]
