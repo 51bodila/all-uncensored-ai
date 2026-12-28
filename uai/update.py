@@ -1,5 +1,6 @@
 """uai update: fetch the newest model list, then offer a switch if a stronger model now fits."""
 
+import http.client
 import json
 import os
 import time
@@ -60,7 +61,7 @@ def fetch(urls=(PRIMARY_URL, FALLBACK_URL), downloader=None):
         try:
             data = downloader(url)
             return data, validate(data), url
-        except (UpdateError, urllib.error.URLError, OSError, ValueError) as e:
+        except (UpdateError, urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
             errors.append("%s: %s" % (url, getattr(e, "reason", e)))
     raise UpdateError("; ".join(errors))
 
