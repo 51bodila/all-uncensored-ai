@@ -174,14 +174,15 @@ def version_at_least(v, minimum=LAUNCH_MIN_VERSION):
     return tuple(pv) >= tuple(minimum)
 
 
-def version():
-    """Ollama version string like '0.15.2', or None."""
-    try:
-        v = _request("/api/version", timeout=3).get("version")
-        if v:
-            return str(v)
-    except OllamaError:
-        pass
+def version(local=False):
+    """Ollama version; local=True checks the CLI that will execute local subcommands."""
+    if not local:
+        try:
+            v = _request("/api/version", timeout=3).get("version")
+            if v:
+                return str(v)
+        except OllamaError:
+            pass
     path = exe()
     if not path:
         return None
