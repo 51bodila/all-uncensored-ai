@@ -679,6 +679,8 @@ def find_new(models, board, cutoff, max_new=60, timeout=30):
         if JUNK_RE.search(name) or it.get("pipeline_tag") not in OK_PIPELINES:
             continue
         row = by_link.get(base_model_of(it)) or by_norm.get(norm_name(name))
+        if row is not None and row.get("foundation"):
+            continue  # originals are admitted through find_originals, with their own policy
         key = row["link"] if row else norm_name(name)
         if key in have or norm_name(name) in have or rid.lower() in have:
             continue
