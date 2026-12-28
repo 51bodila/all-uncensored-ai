@@ -6,6 +6,7 @@ State keys written here (in HOME/state.json via uai.state):
   pulled:                 [ref]     model refs that `uai` downloaded
 """
 
+import http.client
 import json
 import os
 import platform
@@ -110,23 +111,24 @@ def _request(path, payload=None, timeout=30, method=None):
         except Exception:
             msg = str(e)
         raise OllamaError(msg)
-    except (urllib.error.URLError, OSError, ValueError) as e:
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
         raise OllamaError("cannot reach Ollama at %s (%s)" % (base_url(), getattr(e, "reason", e)))
     if not body.strip():
         return {}
     try:
-        return json.loads(body)
+        parsed = json.loads(body)
     except ValueError:
-        # a streamed reply: keep the last JSON line
-        last = {}
-        for line in body.splitlines():
-            line = line.strip()
-            if line:
-                try:
-                    last = json.loads(line)
-                except ValueError:
-                    pass
-        return last
+        # A streamed reply must still contain valid JSON objects on every line.
+        try:
+            replies = [json.loads(line) for line in body.splitlines() if line.strip()]
+        except ValueError as e:
+            raise OllamaError("Ollama returned invalid JSON") from e
+        if not replies or any(not isinstance(reply, dict) for reply in replies):
+            raise OllamaError("Ollama returned a non-object JSON reply")
+        return replies[-1]
+    if not isinstance(parsed, dict):
+        raise OllamaError("Ollama returned a non-object JSON reply")
+    return parsed
 
 
 # ---------------------------------------------------------------- binary + version
@@ -338,8 +340,7 @@ def ensure_installed(assume_yes=False):
 
 def server_up():
     try:
-        _request("/api/version", timeout=2)
-        return True
+        return bool(_request("/api/version", timeout=2).get("version"))
     except OllamaError:
         return False
 
