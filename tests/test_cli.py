@@ -143,7 +143,8 @@ def fakes(tps=42.0):
         ensure_installed=lambda yes: calls.append(("ensure", yes)) or True,
         server_up=lambda: True,
         start_server=lambda: True,
-        pull=lambda ref, size, yes: calls.append(("pull", ref, size)) or print("pulling manifest") or True,
+        pull=lambda ref, size, yes: calls.append(("pull", ref, size)) or print("pulling manifest") or
+        state.add_pulled(ref) or True,
         speed_test=lambda name: calls.append(("speed", name)) or tps,
     )
     mf = types.SimpleNamespace(create_my_ai=lambda ref, ctx: calls.append(("create", ref, ctx)) or True)
