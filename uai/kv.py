@@ -15,6 +15,7 @@ head counts of 0 mark layers without one. We read these numbers from, in order:
 """
 
 import json
+import math
 import os
 import struct
 import threading
@@ -50,6 +51,8 @@ def _load():
             _cache = json.loads(_cache_path().read_text(encoding="utf-8"))
         except (OSError, ValueError):
             _cache = {}
+    if not isinstance(_cache, dict):
+        _cache = {}
     return _cache
 
 
@@ -70,11 +73,25 @@ def _key(model, quant):
     return "%s:%s" % ((getattr(model, "hf_repo", "") or getattr(model, "name", "")).lower(), quant or "")
 
 
+def _valid_cost(value):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        value = [value, 0]
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        return None
+    try:
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or
+               not math.isfinite(v) or v < 0 or int(v) != v for v in value):
+            return None
+    except (OverflowError, ValueError):
+        return None
+    return tuple(int(v) for v in value) if any(value) else None
+
+
 def _hit(model, quant):
     # Only the model's own repo: names like "qwen 9b" cover dense and hybrid models alike,
     # so sharing a cost between "family" members could make a dense model look tiny.
     c = _load()
-    return c.get(_key(model, quant)) or c.get(_key(model, None))
+    return _valid_cost(c.get(_key(model, quant))) or _valid_cost(c.get(_key(model, None)))
 
 
 def reset_cache(data=None):
@@ -260,10 +277,8 @@ def estimate(model):
 def cost(model, quant=None):
     """(bytes per token, fixed bytes): cached real value if we have one, else the estimate. Never goes online."""
     hit = _hit(model, quant)
-    if isinstance(hit, list) and len(hit) == 2:
-        return int(hit[0]), int(hit[1])
-    if isinstance(hit, (int, float)) and hit:
-        return int(hit), 0
+    if hit is not None:
+        return hit
     return estimate(model), 0
 
 
