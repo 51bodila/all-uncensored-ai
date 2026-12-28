@@ -51,6 +51,8 @@ IOS_WORDS = ("iphone", "ios", "apple")
 
 
 def add_arguments(p):
+    p.add_argument("--kind", choices=["all", "uncensored", "original"], default="all",
+                   help="choose from all phone models or only one model kind")
     p.add_argument("phone", nargs="*", help='phone model or RAM, e.g. "iPhone 15 Pro" or "8"')
     p.add_argument("--table", action="store_true",
                    help="best model for 4, 6, 8, 12 and 16 GB phones, iPhone and Android (used for PHONE.md)")
@@ -147,9 +149,10 @@ def biggest_quant(model, limit_gb):
     return best
 
 
-def choose(models, limit_gb):
+def choose(models, limit_gb, kind="all"):
     """Phone models that fit, best first: list of dict(model, quant, size_gb, composite)."""
-    phones = [m for m in models or [] if ollama.mattr(m, "device") == "phone" and ollama.mattr(m, "hf_repo")]
+    phones = [m for m in models or [] if ollama.mattr(m, "device") == "phone" and ollama.mattr(m, "hf_repo")
+              and (kind in (None, "all") or ollama.mattr(m, "kind", "uncensored") == kind)]
     ugis = [_num(ollama.mattr(m, "ugi")) for m in phones if _num(ollama.mattr(m, "ugi")) is not None]
     nats = [_num(ollama.mattr(m, "natint")) for m in phones if _num(ollama.mattr(m, "natint")) is not None]
     out = []
@@ -236,7 +239,7 @@ def _ask_details(info):
 TABLE_RAM = (4, 6, 8, 12, 16)
 
 
-def table(models, online=True, ram_list=TABLE_RAM):
+def table(models, online=True, ram_list=TABLE_RAM, kind="all"):
     """Rows for every RAM size and platform: the same pick as `uai phone <RAM>`.
 
     file is the exact GGUF name from the list or Hugging Face; file_verified is False when it
@@ -246,7 +249,7 @@ def table(models, online=True, ram_list=TABLE_RAM):
     for plat in ("ios", "android"):
         for ram in ram_list:
             limit = model_budget(ram, plat)
-            ranked = choose(models, limit)
+            ranked = choose(models, limit, kind=kind)
             row = {"platform": plat, "ram_gb": ram, "limit_gb": limit, "pick": None}
             if ranked:
                 best = ranked[0]
@@ -279,8 +282,9 @@ def table_markdown(rows):
 
 def cmd(args, hw, models):
     js = ollama.is_json(args)
+    kind = getattr(args, "kind", "all")
     if getattr(args, "table", False):
-        rows = table(models)
+        rows = table(models, kind=kind)
         if js:
             ui.print_json({"ok": True, "rule": {"ios": SHARE["ios"], "android": SHARE["android"]}, "rows": rows,
                            "app": "PocketPal AI", "site": SITE})
@@ -300,7 +304,7 @@ def cmd(args, hw, models):
     if info["platform"] is None:
         note = "Phone type unknown, so the stricter iPhone rule (45% of RAM) is used."
     limit = model_budget(info["ram_gb"], info["platform"])
-    ranked = choose(models, limit)
+    ranked = choose(models, limit, kind=kind)
     plat_name = {"ios": "iPhone", "android": "Android"}.get(info["platform"], "unknown")
     share = int(SHARE.get(info["platform"] or "", SHARE["ios"]) * 100)
 
