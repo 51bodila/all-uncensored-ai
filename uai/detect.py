@@ -146,12 +146,44 @@ def _cpu_name(osname):
     return platform.processor() or platform.machine() or "unknown CPU"
 
 
+def _cgroup_ram_bytes(physical):
+    """Clamp Linux RAM to readable cgroup v1/v2 hard limits, including ancestors."""
+    roots = [(Path("/sys/fs/cgroup"), "memory.max", "/"),
+             (Path("/sys/fs/cgroup/memory"), "memory.limit_in_bytes", "/")]
+    for line in (_read("/proc/self/cgroup") or "").splitlines():
+        parts = line.split(":", 2)
+        if len(parts) != 3:
+            continue
+        controllers, relative = parts[1:]
+        if ".." in Path(relative).parts:
+            continue
+        if not controllers:
+            roots.append((Path("/sys/fs/cgroup"), "memory.max", relative))
+        elif "memory" in controllers.split(","):
+            roots.append((Path("/sys/fs/cgroup/memory"), "memory.limit_in_bytes", relative))
+    limit = physical
+    visited = set()
+    for root, filename, relative in roots:
+        directory = root / relative.lstrip("/")
+        while True:
+            candidate = directory / filename
+            if candidate not in visited:
+                visited.add(candidate)
+                raw = _read(candidate)
+                if raw and raw.isdigit() and int(raw) > 0:
+                    limit = min(limit, int(raw))
+            if directory == root:
+                break
+            directory = directory.parent
+    return limit
+
+
 def _ram_bytes(osname):
     try:
         if osname == "linux":
             m = re.search(r"^MemTotal:\s+(\d+)\s*kB", _read("/proc/meminfo") or "", re.M)
             if m:
-                return int(m.group(1)) * 1024
+                return _cgroup_ram_bytes(int(m.group(1)) * 1024)
         elif osname == "macos":
             v = _sysctl("hw.memsize")
             if v and v.isdigit():
