@@ -253,7 +253,7 @@ def pick(models, hw, online=False, kind="uncensored"):
             top = [e for e in rank(models, hw, "computer", kind) if e["label"] == "fits"][:3]
             if all(kv.is_known(e["model"], e["quant"]) for e in top) or not prefetch_kv(models, hw, kind=kind):
                 break
-    entries = rank(models, hw, "computer", kind)
+    entries = [e for e in rank(models, hw, "computer", kind) if e["model"].hf_repo]
     pool = [e for e in entries if e["label"] == "fits"]
     slow_only = False
     if not pool:
@@ -409,7 +409,7 @@ def hf_lookup(repo, timeout=HF_TIMEOUT):
 def closest_fit(model, models, hw):
     """Best fitting computer model, same family first. None if nothing fits."""
     kind = model.kind if model is not None else "uncensored"
-    fitting = [e for e in rank(models, hw, "computer", kind) if e["label"] == "fits"
+    fitting = [e for e in rank(models, hw, "computer", kind) if e["label"] == "fits" and e["model"].hf_repo
                and (model is None or e["model"].id != model.id)]
     if not fitting:
         return None
