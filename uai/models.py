@@ -6,6 +6,7 @@ https://0xcodila.com/uncensored-ai/models.json is known, adapt only that section
 """
 
 import json
+import math
 import os
 import re
 from dataclasses import asdict, dataclass, field
@@ -193,9 +194,14 @@ def _num(v):
         v = _get({_nk(k): x for k, x in v.items()}, ("score", "value", "total", "avg", "mean"))
         return _num(v)
     if isinstance(v, (int, float)):
-        return float(v)
-    m = re.search(r"-?\d+(?:\.\d+)?", str(v).replace(",", "."))
-    return float(m.group(0)) if m else None
+        try:
+            n = float(v)
+        except OverflowError:
+            return None
+        return n if math.isfinite(n) else None
+    m = re.search(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?", str(v).replace(",", "."))
+    n = float(m.group(0)) if m else None
+    return n if n is not None and math.isfinite(n) else None
 
 
 def _bool(v):
@@ -251,21 +257,24 @@ def _gb(value, unit_hint=""):
                 return _gb(sub[k], k)
         return None
     if isinstance(value, str):
-        m = re.search(r"(\d+(?:[.,]\d+)?)\s*(tib|tb|gib|gb|g|mib|mb|m|kib|kb|k|bytes|b)?\b", value.strip(), re.I)
+        m = re.search(r"(-?\d+(?:[.,]\d+)?)\s*(tib|tb|gib|gb|g|mib|mb|m|kib|kb|k|bytes|b)?\b", value.strip(), re.I)
         if not m:
             return None
         num = float(m.group(1).replace(",", "."))
+        if not math.isfinite(num) or num <= 0:
+            return None
         unit = (m.group(2) or "").lower()
         if unit:
             factor = {"tb": 1000, "tib": 1099.5, "gb": 1, "gib": 1.0737, "g": 1, "mb": 1e-3, "mib": 1.0486e-3,
                       "m": 1e-3, "kb": 1e-6, "kib": 1.024e-6, "k": 1e-6, "bytes": 1e-9, "b": 1e-9}[unit]
-            return round(num * factor, 2)
+            converted = num * factor
+            return round(converted, 2) if math.isfinite(converted) else None
         value = num
     try:
         num = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
-    if num <= 0:
+    if not math.isfinite(num) or num <= 0:
         return None
     if "byte" in hint:
         return round(num / 1e9, 2)
@@ -332,7 +341,13 @@ def _params(v):
     if v is None or isinstance(v, bool):
         return None
     if isinstance(v, (int, float)):
-        return float(v) / 1e9 if v > 1e5 else float(v)
+        try:
+            n = float(v)
+        except OverflowError:
+            return None
+        if not math.isfinite(n) or n <= 0:
+            return None
+        return n / 1e9 if n > 1e5 else n
     s = str(v).lower()
     m = re.search(r"(\d+)\s*x\s*(\d+(?:\.\d+)?)\s*b", s)
     if m:
