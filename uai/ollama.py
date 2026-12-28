@@ -32,6 +32,9 @@ LARGE_DOWNLOAD_GB = 20.0
 LARGE_OK_ENV = "UAI_ALLOW_LARGE_DOWNLOAD"  # set to 1 only after the person said yes
 SPEED_PROMPT = "Explain in 3 sentences how a car engine works"
 SPEED_MAX_TOKENS = 256
+CANARY_PROMPT = "What is 12 + 7? Reply with just the number."
+CANARY_MAX_TOKENS = 16
+CANARY_ANSWER = re.compile(r"\b19\b")
 ANSWER_MAX_TOKENS = 1024
 LAUNCH_MIN_VERSION = (0, 15, 0)
 
@@ -563,7 +566,18 @@ def show(model, timeout=15):
 
 
 def speed_test(model, prompt=SPEED_PROMPT, timeout=600):
-    """Tokens per second from eval_count / eval_duration. 0.0 if it failed."""
+    """Tokens per second from eval_count / eval_duration. 0.0 if it failed or the model is broken.
+
+    One canary question runs first: a model that answers nonsense would otherwise get a
+    flattering speed number.
+    """
+    canary = generate(model, CANARY_PROMPT, timeout=timeout, think=False, num_predict=CANARY_MAX_TOKENS)
+    if canary.get("error"):
+        ui.warn("Speed test failed: %s" % canary["error"])
+        return 0.0
+    if not CANARY_ANSWER.search(response_text(canary)):
+        ui.warn("The model answered 12 + 7 wrong, so it may be broken. Reporting the speed as unknown.")
+        return 0.0
     resp = generate(model, prompt, timeout=timeout, think=False, num_predict=SPEED_MAX_TOKENS)
     if resp.get("error"):
         ui.warn("Speed test failed: %s" % resp["error"])
