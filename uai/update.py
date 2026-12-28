@@ -73,13 +73,25 @@ def save_status(downloader=None):
     downloader = downloader or _download
     try:
         data = downloader(STATUS_URL)
-        json.loads(data.decode("utf-8-sig"))
+        parsed = json.loads(data.decode("utf-8-sig"))
+        missing = parsed.get("missing", []) if isinstance(parsed, dict) else None
+        if not isinstance(missing, list) or any(not isinstance(r, str) for r in missing):
+            return None
     except Exception:
         return None
     p = list_path().with_name("models-status.json")
     tmp = p.with_name(p.name + ".tmp")
-    tmp.write_bytes(data)
-    os.replace(str(tmp), str(p))
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_bytes(data)
+        os.replace(str(tmp), str(p))
+    except OSError:
+        return None
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
     return p
 
 
