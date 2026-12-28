@@ -278,7 +278,11 @@ def _amd_linux(drm="/sys/class/drm"):
         if vendor_id and vendor_id != "0x1002":
             continue
         name = _read(dev / "product_name") or "AMD Radeon GPU"
-        gpus.append({"vendor": "amd", "name": name, "vram_gb": round(int(raw) / GIB, 1)})
+        gpu = {"vendor": "amd", "name": name, "vram_gb": round(int(raw) / GIB, 1)}
+        used = _read(dev / "mem_info_vram_used")
+        if used and used.isdigit():
+            gpu["vram_used_gb"] = round(int(used) / GIB, 2)
+        gpus.append(gpu)
     return gpus
 
 
