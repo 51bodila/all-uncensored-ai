@@ -14,6 +14,7 @@ Rules (see SPEC.md):
 """
 
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -362,15 +363,20 @@ class LookupFailed(Exception):
         self.kind = kind
 
 
+_SPLIT_RE = re.compile(r"-\d{5}-of-\d{5}$", re.I)
+
+
 def sizes_from_siblings(siblings):
     """HF API 'siblings' -> ({QUANT: gb}, {QUANT: first file}). Split GGUF parts are added up."""
-    total, files = {}, {}
+    groups = {}
     for s in siblings or []:
         if not isinstance(s, dict):
             continue
         name = s.get("rfilename") or s.get("path") or ""
-        base = name.replace("\\", "/").rsplit("/", 1)[-1]
-        if not base.lower().endswith(".gguf") or base.lower().startswith("mmproj"):
+        norm = name.replace("\\", "/")
+        folder, base = norm.rsplit("/", 1) if "/" in norm else ("", norm)
+        low = base.lower()
+        if not low.endswith(".gguf") or "mmproj" in low or "imatrix" in low:
             continue
         quant = models_mod.quant_from_text(base)
         if not quant:
@@ -380,9 +386,19 @@ def sizes_from_siblings(siblings):
             size = s["lfs"].get("size")
         if not size:
             continue
-        total[quant] = total.get(quant, 0) + int(size)
-        files.setdefault(quant, name)
-    return {q: round(b / 1e9, 2) for q, b in total.items()}, files
+        stem = _SPLIT_RE.sub("", low[:-5])
+        key = (folder.lower(), stem)
+        entry = groups.setdefault(quant, {}).get(key)
+        if entry is None:
+            groups[quant][key] = [int(size), name]
+        else:
+            entry[0] += int(size)
+    sizes, files = {}, {}
+    for q, by_group in groups.items():
+        best_bytes, first_name = min(by_group.values(), key=lambda v: v[0])
+        sizes[q] = round(best_bytes / 1e9, 2)
+        files[q] = first_name
+    return sizes, files
 
 
 def hf_lookup(repo, timeout=HF_TIMEOUT):
