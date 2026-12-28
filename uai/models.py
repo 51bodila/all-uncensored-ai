@@ -271,6 +271,8 @@ def _gb(value, unit_hint=""):
         return round(num / 1e9, 2)
     if hint.endswith("mb") or hint == "mb":
         return round(num / 1e3, 2)
+    if hint.endswith("gb") or hint == "gb":
+        return round(num, 2)
     if num > 1e6:          # looks like bytes
         return round(num / 1e9, 2)
     if num > 2000:         # looks like MB
