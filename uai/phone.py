@@ -51,6 +51,7 @@ IOS_WORDS = ("iphone", "ios", "apple")
 
 
 def add_arguments(p):
+    p.add_argument("--offline", action="store_true", help="use cached filenames without remote requests")
     p.add_argument("phone", nargs="*", help='phone model or RAM, e.g. "iPhone 15 Pro" or "8"')
     p.add_argument("--table", action="store_true",
                    help="best model for 4, 6, 8, 12 and 16 GB phones, iPhone and Android (used for PHONE.md)")
@@ -280,7 +281,7 @@ def table_markdown(rows):
 def cmd(args, hw, models):
     js = ollama.is_json(args)
     if getattr(args, "table", False):
-        rows = table(models)
+        rows = table(models, online=not getattr(args, "offline", False))
         if js:
             ui.print_json({"ok": True, "rule": {"ios": SHARE["ios"], "android": SHARE["android"]}, "rows": rows,
                            "app": "PocketPal AI", "site": SITE})
@@ -310,7 +311,7 @@ def cmd(args, hw, models):
 
     best = ranked[0]
     repo = ollama.mattr(best["model"], "hf_repo")
-    filename = known_file(best["model"], best["quant"])
+    filename = known_file(best["model"], best["quant"], online=not getattr(args, "offline", False))
     howto = steps(info["platform"], repo, best["quant"], filename)
     if js:
         ui.print_json({"ok": True, "phone": info["name"], "known_phone": info["known"], "ram_gb": info["ram_gb"],
