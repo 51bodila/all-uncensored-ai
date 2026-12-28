@@ -333,7 +333,12 @@ def _params(v):
         return None
     if isinstance(v, (int, float)):
         return float(v) / 1e9 if v > 1e5 else float(v)
-    s = str(v).lower()
+    s = str(v).strip().lower()
+    if re.fullmatch(r"[+]?\d+(?:\.\d+)?(?:e[+-]?\d+)?", s):
+        value = float(s)
+        if value == float("inf"):
+            return None
+        return value / 1e9 if value > 1e5 else value
     m = re.search(r"(\d+)\s*x\s*(\d+(?:\.\d+)?)\s*b", s)
     if m:
         return float(m.group(1)) * float(m.group(2))
