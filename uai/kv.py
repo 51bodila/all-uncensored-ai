@@ -227,7 +227,9 @@ def _fetch_header(repo, filename, timeout=TIMEOUT):
         except _Short:
             if len(buf) < size:  # whole file read and still short: broken
                 return None
-            size *= 4
+            if size == MAX_READ:
+                return None
+            size = min(size * 4, MAX_READ)
     return None
 
 
