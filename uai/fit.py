@@ -83,12 +83,11 @@ def label_for(size_gb, hw, model=None, quant=None):
 
 
 def _candidates(model):
-    """(quant, size) to try in order: the ladder; if the model has none of those, its own quants, biggest first."""
+    """Try the preferred ladder first, then remaining available quants, biggest first."""
     q = {k: v for k, v in (model.quants or {}).items() if v}
     ladder = [(k, q[k]) for k in LADDER if k in q]
-    if ladder:
-        return ladder
-    return sorted(q.items(), key=lambda kv: -kv[1])
+    remaining = [(name, size) for name, size in q.items() if name not in LADDER]
+    return ladder + sorted(remaining, key=lambda item: (-item[1], item[0]))
 
 
 def best_quant(model, hw):
