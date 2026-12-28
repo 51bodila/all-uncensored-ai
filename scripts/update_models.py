@@ -862,12 +862,13 @@ def grow(doc, check_missing, notes, max_new=60, timeout=30, now=None):
     gone = check_missing(sorted({m["gguf"] for m in models if m.get("gguf")}))
     dropped = [m for m in models if m.get("gguf") in gone]
     models = [m for m in models if m.get("gguf") not in gone] + added
+    # Pair references must use IDs after collision resolution.
+    finalize(doc, models, stats_date=month_year(now) if board else None)
     live = {m.get("id") for m in models}
     link_pairs(models)
     for m in models:   # "pair" must never point at a dropped entry
         if m.get("pair") and m["pair"] not in live:
             del m["pair"]
-    finalize(doc, models, stats_date=month_year(now) if board else None)
     return added, dropped, refreshed
 
 
