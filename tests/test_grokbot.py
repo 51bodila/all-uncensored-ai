@@ -197,6 +197,12 @@ class HelperTests(unittest.TestCase):
         with mock.patch("platform.system", return_value="Linux"), mock.patch("platform.machine", return_value="x86_64"):
             self.assertEqual(grokbot.cloudflared_asset(), "cloudflared-linux-amd64")
 
+    def test_non_interactive_cloudflared_does_not_prompt(self):
+        with mock.patch.object(grokbot, "cloudflared_exe", return_value=None), \
+                mock.patch.object(grokbot.ui, "ask_yes_no") as ask:
+            self.assertIsNone(grokbot.install_cloudflared(assume_yes=False, non_interactive=True))
+        ask.assert_not_called()
+
     def test_free_port_skips_a_busy_one(self):
         import socket
         s = socket.socket()
