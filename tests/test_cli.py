@@ -35,8 +35,8 @@ class SubprocessCLITests(unittest.TestCase):
 
     def run_uai(self, *args, stdin=""):
         return subprocess.run([sys.executable, str(ROOT / "uai.py")] + list(args), cwd=str(ROOT), env=self.env,
-                              input=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              universal_newlines=True, encoding="utf-8", errors="replace", timeout=120)
+                              input=stdin, capture_output=True,
+                              text=True, encoding="utf-8", errors="replace", timeout=120)
 
     def json_of(self, *args):
         p = self.run_uai(*args)

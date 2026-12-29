@@ -1,0 +1,8 @@
+line-length = 120
+target-version = "py39"
+
+[lint]
+select = ["E", "F", "W", "I", "UP"]
+# The project deliberately uses %-formatting and long help/URL lines, and keeps a
+# few short names that older ruff rules would rename for no benefit.
+ignore = ["E501", "E731", "E741", "UP031", "UP036", "UP041", "UP045"]

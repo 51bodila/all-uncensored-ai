@@ -66,8 +66,8 @@ def _run(cmd, timeout=TIMEOUT):
     if os.name == "nt":
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
-        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
-                           timeout=timeout, universal_newlines=True, encoding="utf-8", errors="replace",
+        r = subprocess.run(cmd, capture_output=True, stdin=subprocess.DEVNULL,
+                           timeout=timeout, text=True, encoding="utf-8", errors="replace",
                            **kwargs)
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
