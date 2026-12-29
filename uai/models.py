@@ -284,6 +284,9 @@ def _parse_quants(value):
     {"Q4_K_M": 5.6} | {"Q4_K_M": "5.6 GB"} | {"Q4_K_M": [5.6, 1]} | {"Q4_K_M": {"gb": 5.6, "file": "..."}}
     [{"quant": "Q4_K_M", "size_gb": 5.6, "file": "..."}] | [["Q4_K_M", 5.6]] | ["x.Q4_K_M.gguf"]
     "Q4_K_M: 5.6 GB, Q3_K_M: 4.6 GB"
+
+    The live site needs both concrete shapes: lists.js reads computer quants as
+    [size_gb, file_count] and phone quants as a scalar size_gb. Keep reading both.
     """
     sizes, files = {}, {}
 
