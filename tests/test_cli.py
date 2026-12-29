@@ -3,6 +3,7 @@ import io
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -191,6 +192,22 @@ class InstallFlowTests(unittest.TestCase):
         st = state.load()
         self.assertEqual(st["model"]["id"], "alpha-9b")
         self.assertIn(ref, st["pulled"])
+
+    def test_fit_install_command_preserves_explicit_quant(self):
+        calls, mods = fakes()
+        ref = "hf.co/test-org/alpha-9b-uncensored-GGUF:Q3_K_M"
+        profile = ["--profile", "rtx3060", "--json"]
+        code, out, err = self.run_main(["fit", ref] + profile, mods)
+        self.assertEqual(code, 0, err)
+        fitted = json.loads(out)
+        self.assertEqual(fitted["ref"], ref)
+
+        command = shlex.split(fitted["install_cmd"])
+        self.assertEqual(command[0], "uai")
+        code, out, err = self.run_main(command[1:] + profile, mods)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["ref"], ref)
+        self.assertIn(("pull", ref, fitted["size_gb"]), calls)
 
     def test_install_failure_json_stays_on_stdout(self):
         calls, mods = fakes()
