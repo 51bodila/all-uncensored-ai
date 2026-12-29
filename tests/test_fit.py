@@ -200,6 +200,13 @@ class FitQueryTests(unittest.TestCase):
     def q(self, text, **kw):
         return fit.fit_query(text, SAMPLE, kw.get("hw", self.HW), online=kw.get("online", True))
 
+    def test_ambiguous_query_lists_candidates(self):
+        r = self.q("pocket")
+        self.assertEqual(r["label"], "ambiguous")
+        self.assertGreaterEqual(len(r["candidates"]), 2)
+        self.assertIn("pocket", r["verdict"].lower())
+        self.assertIn("Use a model id", r["verdict"])
+
     def test_by_name_and_id(self):
         for text in ("Delta 14B Uncensored", "delta-14b", "delta 14b"):
             r = self.q(text)

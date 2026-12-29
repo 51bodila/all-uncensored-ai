@@ -96,6 +96,12 @@ class SubprocessCLITests(unittest.TestCase):
         code, data, _ = self.json_of("fit", "nothing like this", "--json", "--profile", "rtx4090")
         self.assertEqual((code, data["label"]), (1, "not_found"))
 
+    def test_fit_ambiguous_json_lists_candidates(self):
+        code, data, _ = self.json_of("fit", "pocket", "--json", "--profile", "rtx4090")
+        self.assertEqual((code, data["label"]), (1, "ambiguous"))
+        self.assertGreaterEqual(len(data["candidates"]), 2)
+        self.assertIn("model id", data["verdict"])
+
     def test_fit_words_without_quotes(self):
         code, data, _ = self.json_of("fit", "Alpha", "9B", "Uncensored", "--json", "--profile", "rtx3060")
         self.assertEqual(data["model"]["id"], "alpha-9b")
