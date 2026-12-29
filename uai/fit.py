@@ -1,6 +1,6 @@
 """Does a model fit this computer, and which one should we pick?
 
-Rules (see SPEC.md):
+Rules (this module is the spec):
   * quant ladder Q4_K_M, Q3_K_M, IQ3_M, Q2_K: take the first that fits
   * fits: size + 1 GB (compute buffers, vision part) + chat memory for 8K tokens <= budget
     AND free disk >= size + 5 GB. Chat memory (KV cache) comes from the model's real GGUF
