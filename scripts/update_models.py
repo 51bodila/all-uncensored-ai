@@ -102,14 +102,17 @@ def fetch(url, timeout=60, retries=3):
                 raise ValueError("the file is larger than %d MB" % (MAX_BYTES // (1024 * 1024)))
             return data
         except urllib.error.HTTPError as e:
-            last = e
-            if e.code != 429 and e.code < 500:
-                break
-            if e.code == 429:
-                try:
-                    wait = max(wait, min(90, int(e.headers.get("Retry-After", "0"))))
-                except ValueError:
-                    pass
+            try:
+                last = e
+                if e.code != 429 and e.code < 500:
+                    break
+                if e.code == 429:
+                    try:
+                        wait = max(wait, min(90, int(e.headers.get("Retry-After", "0"))))
+                    except ValueError:
+                        pass
+            finally:
+                e.close()
         except (urllib.error.URLError, OSError) as e:
             last = e
         if attempt < retries:
@@ -229,13 +232,16 @@ def check_repo(repo, timeout=20, retries=3):
                 if resp.status == 200:
                     return "ok"
         except urllib.error.HTTPError as e:
-            if e.code in (401, 404, 410):
-                return "missing"
-            if e.code == 429:
-                try:
-                    wait = max(wait, min(60, int(e.headers.get("Retry-After", "0"))))
-                except ValueError:
-                    pass
+            try:
+                if e.code in (401, 404, 410):
+                    return "missing"
+                if e.code == 429:
+                    try:
+                        wait = max(wait, min(60, int(e.headers.get("Retry-After", "0"))))
+                    except ValueError:
+                        pass
+            finally:
+                e.close()
         except (urllib.error.URLError, OSError):
             pass
         if attempt < retries:
