@@ -11,6 +11,7 @@ Every probe has a timeout and falls back quietly: detection never raises.
 
 import copy
 import json
+import math
 import os
 import platform
 import re
@@ -393,8 +394,12 @@ def _is_apple_silicon():
 
 # ---------------------------------------------------------------- budget
 
-def finish(info):
+def finish(info, vram_reserve=None):
     """Add mode, budget_gb, vram_gb and notes from os/ram/gpus. Works on real and simulated data."""
+    if vram_reserve is not None:
+        vram_reserve = float(vram_reserve)
+        if not math.isfinite(vram_reserve) or vram_reserve < 0:
+            raise ValueError("VRAM reservation must be finite and non-negative")
     hw = copy.deepcopy(info)
     ram = float(hw.get("ram_gb") or 0)
     gpus = hw.setdefault("gpus", [])
@@ -413,6 +418,9 @@ def finish(info):
             hw["mode"] = "gpu"
             hw["vram_gb"] = vram
             reserve = desktop_reserve(hw.get("os"), same, hw.pop("ollama_vram_gb", 0.0))
+            if vram_reserve is not None:
+                reserve = min(vram, vram_reserve)
+                notes.append("Manual VRAM reservation enabled; actual available memory may differ.")
             hw["vram_reserved_gb"] = reserve
             hw["budget_gb"] = round(max(0.0, vram - reserve), 1)
             if reserve:
@@ -475,14 +483,14 @@ def _ollama_vram_gb(timeout=1.5):
         return 0.0
 
 
-def detect(profile=None):
+def detect(profile=None, vram_reserve=None):
     """Hardware dict for this machine, or for a built-in profile name (raises ValueError if unknown)."""
     if profile:
         if profile not in PROFILES:
             raise ValueError("unknown profile %r (choose from: %s)" % (profile, ", ".join(PROFILES)))
         base = copy.deepcopy(PROFILES[profile])
         base.update({"free_disk_gb": PROFILE_DISK_GB, "models_dir": None, "profile": profile, "notes": []})
-        return finish(base)
+        return finish(base, vram_reserve=vram_reserve)
 
     osname, osver = _os_info()
     apple = _is_apple_silicon()
@@ -508,7 +516,7 @@ def detect(profile=None):
         info["gpus"] = []
     if any(g.get("vram_used_gb") for g in info["gpus"]):
         info["ollama_vram_gb"] = _ollama_vram_gb()
-    hw = finish(info)
+    hw = finish(info, vram_reserve=vram_reserve)
     if apple and hw["gpus"]:
         hw["gpus"][0]["vram_gb"] = hw["ram_gb"]
     return hw
