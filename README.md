@@ -347,4 +347,3 @@ Using full VRAM mode may cause out-of-memory errors, reduced
 responsiveness or CPU offloading during inference.
 
 Automatic reservation remains the default.
-
