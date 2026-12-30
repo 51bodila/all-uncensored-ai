@@ -173,6 +173,19 @@ def parse_args(argv):
     except Exception:
         parser = build_parser(None)  # a feature's add_arguments failed: use the defaults
     args = parser.parse_args(argv)
+
+    # Reject conflicting VRAM options across parser levels.
+    options = argv[:argv.index("--")] if "--" in argv else argv
+    full_vram = "--full-vram" in options
+    custom_vram = any(
+        token == "--vram-reserve"
+        or token.startswith("--vram-reserve=")
+        for token in options
+    )
+    if full_vram and custom_vram:
+        parser.error(
+            "--full-vram and --vram-reserve are mutually exclusive"
+        )
     # Aliases so feature modules can use the names they expect.
     args.assume_yes = args.yes
     for name in ("query", "target", "fact", "phone"):
