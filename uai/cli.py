@@ -83,8 +83,7 @@ def _common(p, suppress):
     """Global flags. On subcommands they default to SUPPRESS so they do not overwrite the top level."""
     d = {"default": argparse.SUPPRESS} if suppress else {}
     group = p.add_mutually_exclusive_group()
-    group.add_argument("--full-vram", dest="vram_reserve",
-                       action="store_const", const=0.0,
+    group.add_argument("--full-vram", action="store_true",
                        help="Use the full reported GPU memory budget", **d)
     group.add_argument("--vram-reserve", type=_valid_vram,
                        metavar="GB", help="Override GPU memory reservation", **d)
@@ -174,18 +173,12 @@ def parse_args(argv):
         parser = build_parser(None)  # a feature's add_arguments failed: use the defaults
     args = parser.parse_args(argv)
 
-    # Reject conflicting VRAM options across parser levels.
-    options = argv[:argv.index("--")] if "--" in argv else argv
-    full_vram = "--full-vram" in options
-    custom_vram = any(
-        token == "--vram-reserve"
-        or token.startswith("--vram-reserve=")
-        for token in options
-    )
-    if full_vram and custom_vram:
-        parser.error(
-            "--full-vram and --vram-reserve are mutually exclusive"
-        )
+    # Parent and subcommand parsers enforce separate exclusion groups.
+    if args.full_vram:
+        if args.vram_reserve is not None:
+            parser.error("--full-vram and --vram-reserve are mutually exclusive")
+        args.vram_reserve = 0.0
+
     # Aliases so feature modules can use the names they expect.
     args.assume_yes = args.yes
     for name in ("query", "target", "fact", "phone"):

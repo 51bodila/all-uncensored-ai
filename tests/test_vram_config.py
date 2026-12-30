@@ -72,10 +72,6 @@ class TestConfigurableVRAM(unittest.TestCase):
             ])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestCrossCommandVRAMConflicts(unittest.TestCase):
 
     def test_full_before_custom_after(self):
@@ -98,3 +94,22 @@ class TestCrossCommandVRAMConflicts(unittest.TestCase):
                 "--full-vram", "detect",
                 "--vram-reserve=0.5"
             ])
+
+    def test_abbreviated_conflicts(self):
+        for argv in (["--full-v", "detect", "--vram-reserve", "0.5"],
+                     ["--vram-reserve=0", "detect", "--full-v"],
+                     ["--full-vram", "detect", "--vram-res=1"]):
+            with self.subTest(argv=argv), self.assertRaises(SystemExit) as error:
+                parse_args(argv)
+            self.assertEqual(error.exception.code, 2)
+
+    def test_abbreviated_full_vram(self):
+        self.assertEqual(parse_args(["--full-v", "detect"]).vram_reserve, 0.0)
+
+    def test_literal_option_in_query(self):
+        args = parse_args(["--full-vram", "fit", "--", "--vram-reserve=1"])
+        self.assertEqual(args.query, ["--vram-reserve=1"])
+
+
+if __name__ == "__main__":
+    unittest.main()
