@@ -16,6 +16,7 @@ class ProfileTests(unittest.TestCase):
         "laptop-16gb": ("cpu", 9.6),
         "rtx3060": ("gpu", 11.0),   # 12 GB minus the 1 GB Windows desktop floor
         "rtx4090": ("gpu", 23.0),
+        "arc-b60": ("gpu", 23.5),
         "mac-16gb": ("unified", 12.0),
         "mac-32gb": ("unified", 24.0),
         "mac-64gb": ("unified", 48.0),
@@ -126,6 +127,57 @@ class ParserTests(unittest.TestCase):
             (other / "vendor").write_text("0x8086\n")
             gpus = detect._amd_linux(d)
         self.assertEqual(gpus, [{"vendor": "amd", "name": "AMD Radeon GPU", "vram_gb": 16.0}])
+
+    def test_intel_vulkaninfo(self):
+        def gpu(index, vendor, kind, name, local, shared):
+            return f"""GPU{index}:
+VkPhysicalDeviceProperties:
+    vendorID = {vendor}
+    deviceType = {kind}
+    deviceName = {name}
+VkPhysicalDeviceMemoryProperties:
+    memoryHeaps: count = 2
+        memoryHeaps[0]:
+            size = {shared} (0x0)
+            flags: count = 0
+        memoryHeaps[1]:
+            size = {local} (0x0)
+            flags: count = 1
+                MEMORY_HEAP_DEVICE_LOCAL_BIT
+    memoryTypes: count = 1
+"""
+        gib = 1024 ** 3
+        out = (gpu(0, "0x10de", "PHYSICAL_DEVICE_TYPE_DISCRETE_GPU", "RTX 3060", 12*gib, 64*gib)
+               + gpu(1, "0x8086", "PHYSICAL_DEVICE_TYPE_DISCRETE_GPU", "Intel Arc Pro B60", 24*gib, 64*gib)
+               + gpu(2, "0x8086", "PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU", "Intel iGPU", 64*gib, 0))
+        parsed = detect.parse_intel_vulkaninfo(out)
+        self.assertEqual(parsed, [{"vendor": "intel", "name": "Intel Arc Pro B60",
+                                   "vram_gb": 24.0, "recommendation_only": True}])
+        self.assertEqual(detect.parse_intel_vulkaninfo(None), [])
+        self.assertEqual(detect.parse_intel_vulkaninfo(out.replace("MEMORY_HEAP_DEVICE_LOCAL_BIT", "")), [])
+        with mock.patch.object(detect.shutil, "which", return_value=None):
+            self.assertEqual(detect._intel_linux(), [])
+        with mock.patch.object(detect.shutil, "which", return_value="/usr/bin/vulkaninfo"), \
+             mock.patch.object(detect, "_run", return_value=None):
+            self.assertEqual(detect._intel_linux(), [])
+
+    def test_mixed_intel_gpu_selection(self):
+        nvidia = {"vendor": "nvidia", "name": "RTX 3060", "vram_gb": 12.0}
+        intel = {"vendor": "intel", "name": "Intel Arc Pro B60", "vram_gb": 24.0,
+                 "recommendation_only": True}
+        with mock.patch.object(detect, "_nvidia", return_value=[nvidia]), \
+             mock.patch.object(detect, "_amd_linux", return_value=[]), \
+             mock.patch.object(detect, "_intel_linux", return_value=[intel]):
+            gpus = detect._gpus("linux", False, "CPU")
+        base = {"os": "linux", "ram_gb": 128.0, "gpus": gpus}
+        self.assertEqual(detect.finish(base)["budget_gb"], 11.5)
+        selected = detect.finish(base, "intel")
+        self.assertEqual(selected["budget_gb"], 23.5)
+        self.assertEqual(selected["selected_gpu_vendor"], "intel")
+        self.assertEqual(selected["gpus"], [nvidia, intel])
+        self.assertEqual(detect.finish(base, "nvidia")["budget_gb"], 11.5)
+        with self.assertRaises(ValueError):
+            detect.finish(base, "amd")
 
     def test_vendor_of(self):
         self.assertEqual(detect.vendor_of("NVIDIA GeForce RTX 3060"), "nvidia")

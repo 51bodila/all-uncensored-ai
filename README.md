@@ -153,7 +153,18 @@ For agents and scripts:
 | `uai fit "<model>"` | Checks whether a model fits. Takes a list name, `org/repo`, `hf.co/org/repo:Q4_K_M` or a full `ollama run` command. If it does not fit, it names the closest model that does. |
 | `uai install <id or ref>` | Downloads the model, creates `my-ai` and runs the speed test. If it runs under 5 tokens/s, uai offers the next smaller model that fits. |
 
-Global flags: `--json` prints machine-readable output with no colors or questions. `--yes` answers yes for you, but any single download over 20 GB still asks. `--profile <name>` simulates hardware: `laptop-8gb`, `laptop-16gb`, `rtx3060`, `rtx4090`, `mac-16gb`, `mac-32gb` or `mac-64gb`.
+Global flags: `--json` prints machine-readable output with no colors or questions. `--yes` answers yes for you, but any single download over 20 GB still asks. `--profile <name>` simulates hardware: `laptop-8gb`, `laptop-16gb`, `rtx3060`, `rtx4090`, `arc-b60`, `mac-16gb`, `mac-32gb` or `mac-64gb`.
+
+Linux Intel Arc discovery is experimental and optional: if `vulkaninfo` is already available, uai reads
+dedicated memory heaps of discrete Intel Vulkan GPUs. It does not count integrated graphics or shared RAM
+as dedicated VRAM. Normal detection still uses the original automatically supported GPU budget; use
+`uai pick --gpu intel --json` (or `--gpu nvidia` / `--gpu amd`) for a separate vendor-specific recommendation.
+The Intel estimate uses the largest detected Intel card, not combined VRAM. These flags are accepted only
+by detect, list, pick and fit; they do not configure Ollama or bind an inference device. Intel free VRAM
+and runtime compatibility have not been verified. Recommendation-only output keeps model references but
+omits runnable commands (JSON command fields are null). `uai pick --profile arc-b60 --json` uses a
+simulated 24 GB card, not a hardware measurement.
+
 
 ## New this month
 

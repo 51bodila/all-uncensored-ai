@@ -45,6 +45,11 @@ PROFILES = {
                 "cpu": "Desktop CPU (simulated)", "cores": 24, "ram_gb": 64.0,
                 "gpus": [{"vendor": "nvidia", "name": "NVIDIA GeForce RTX 4090", "vram_gb": 24.0}],
                 "apple_silicon": False},
+    "arc-b60": {"os": "linux", "os_version": "simulated", "arch": "x86_64",
+                "cpu": "Desktop CPU (simulated)", "cores": 32, "ram_gb": 128.0,
+                "gpus": [{"vendor": "intel", "name": "Intel Arc Pro B60", "vram_gb": 24.0,
+                          "recommendation_only": True}],
+                "apple_silicon": False},
     "mac-16gb": {"os": "macos", "os_version": "simulated", "arch": "arm64",
                  "cpu": "Apple M-series (simulated)", "cores": 8, "ram_gb": 16.0, "gpus": [],
                  "apple_silicon": True},
@@ -282,6 +287,36 @@ def _amd_linux(drm="/sys/class/drm"):
     return gpus
 
 
+def parse_intel_vulkaninfo(text):
+    """Read dedicated Intel VRAM from the full Vulkan report, not shared system RAM."""
+    gpus = []
+    # Ignore the summary and device groups; only full GPU property blocks have heaps.
+    for block in re.split(r"(?m)^\s*GPU\d+:\s*$", text or "")[1:]:
+        vendor = re.search(r"(?m)^\s*vendorID\s*=\s*(0x[0-9a-fA-F]+)", block)
+        kind = re.search(r"(?m)^\s*deviceType\s*=\s*(\w+)", block)
+        name = re.search(r"(?m)^\s*deviceName\s*=\s*(.+)$", block)
+        if not (vendor and int(vendor.group(1), 16) == 0x8086 and kind and
+                kind.group(1) == "PHYSICAL_DEVICE_TYPE_DISCRETE_GPU" and name):
+            continue
+        memory = block.partition("VkPhysicalDeviceMemoryProperties:")[2]
+        memory = memory.split("memoryTypes:", 1)[0]
+        total = 0
+        for heap in re.split(r"(?m)^\s*memoryHeaps\[\d+\]:\s*$", memory)[1:]:
+            size = re.search(r"(?m)^\s*size\s*=\s*(\d+)", heap)
+            if size and re.search(r"\bMEMORY_HEAP_DEVICE_LOCAL_BIT\b", heap):
+                total += int(size.group(1))
+        if total:
+            gpus.append({"vendor": "intel", "name": name.group(1).strip(),
+                         "vram_gb": round(total / GIB, 1), "recommendation_only": True})
+    return gpus
+
+
+def _intel_linux():
+    """Optional Vulkan probe: no driver installation and no inference workload."""
+    exe = shutil.which("vulkaninfo")
+    return parse_intel_vulkaninfo(_run([exe])) if exe else []
+
+
 _WIN_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
 _PS_SCRIPT = (
     "$ErrorActionPreference='SilentlyContinue';"
@@ -375,6 +410,7 @@ def _gpus(osname, apple_silicon, cpu):
     gpus = _nvidia()
     if osname == "linux":
         gpus += _amd_linux()
+        gpus += _intel_linux()
     elif osname == "windows":
         others = _windows_adapters()
         if gpus:  # nvidia-smi already gave exact NVIDIA numbers
@@ -393,26 +429,47 @@ def _is_apple_silicon():
 
 # ---------------------------------------------------------------- budget
 
-def finish(info):
+def finish(info, gpu_vendor=None):
     """Add mode, budget_gb, vram_gb and notes from os/ram/gpus. Works on real and simulated data."""
     hw = copy.deepcopy(info)
     ram = float(hw.get("ram_gb") or 0)
     gpus = hw.setdefault("gpus", [])
     notes = hw.setdefault("notes", [])
     apple = hw.pop("apple_silicon", False)
+    if gpu_vendor and apple:
+        raise ValueError("GPU vendor selection is not available for unified memory.")
+    if gpu_vendor:
+        hw["selected_gpu_vendor"] = gpu_vendor
+        hw["recommendation_only"] = True
     if apple:
         hw["mode"] = "unified"
         hw["vram_gb"] = 0.0
         hw["budget_gb"] = round(ram * UNIFIED_SHARE, 1)
     else:
         usable = [g for g in gpus if g.get("vendor") != "apple" and (g.get("vram_gb") or 0) >= MIN_GPU_GB]
+        experimental = [g for g in usable if g.get("recommendation_only")]
+        if gpu_vendor:
+            usable = [g for g in usable if g.get("vendor") == gpu_vendor]
+            if not usable:
+                raise ValueError("No usable %s GPU found.%s" % (gpu_vendor,
+                                 " Intel Linux detection needs vulkaninfo." if gpu_vendor == "intel" else ""))
+        else:
+            usable = [g for g in usable if not g.get("recommendation_only")]
+            if experimental:
+                notes.append("Intel Vulkan GPUs are detected for recommendations only; select --gpu intel explicitly.")
         if usable:
             top = max(usable, key=lambda g: g["vram_gb"])["vendor"]
             same = [g for g in usable if g.get("vendor") == top]
+            if any(g.get("recommendation_only") for g in same):
+                # Do not assume an unvalidated inference runtime can pool Intel cards.
+                same = [max(same, key=lambda g: g["vram_gb"])]
+                notes.append("Intel recommendation uses one GPU; free VRAM and runtime support are not verified.")
             vram = round(sum(g["vram_gb"] for g in same), 1)
             hw["mode"] = "gpu"
             hw["vram_gb"] = vram
-            reserve = desktop_reserve(hw.get("os"), same, hw.pop("ollama_vram_gb", 0.0))
+            ollama_used = hw.pop("ollama_vram_gb", 0.0)
+            # Aggregate Ollama usage is not attributable to a selected vendor.
+            reserve = desktop_reserve(hw.get("os"), same, 0.0 if gpu_vendor else ollama_used)
             hw["vram_reserved_gb"] = reserve
             hw["budget_gb"] = round(max(0.0, vram - reserve), 1)
             if reserve:
@@ -420,7 +477,7 @@ def finish(info):
             if len(same) > 1:
                 notes.append("%d GPUs: their VRAM is added up to %s GB (Ollama splits the model across them)."
                              % (len(same), _num(vram)))
-            if len(same) < len(usable):
+            if len({g["vendor"] for g in usable}) > 1:
                 notes.append("Only the %s GPUs are counted: Ollama does not split one model across GPU brands."
                              % top.upper())
         else:
@@ -430,6 +487,8 @@ def finish(info):
             if hw.get("os") == "macos":
                 # docs.ollama.com/macos: "Apple M series (CPU and GPU support) or x86 (CPU only)"
                 notes.append("Intel Mac: Ollama runs models on the CPU only, its graphics chip is not used.")
+            elif experimental:
+                notes.append("No automatically supported GPU; CPU budget is used.")
             elif any((g.get("vram_gb") or 0) > 0 for g in gpus):
                 notes.append("GPU has under %d GB of memory, so the model runs on the CPU." % MIN_GPU_GB)
             else:
@@ -475,14 +534,14 @@ def _ollama_vram_gb(timeout=1.5):
         return 0.0
 
 
-def detect(profile=None):
+def detect(profile=None, gpu_vendor=None):
     """Hardware dict for this machine, or for a built-in profile name (raises ValueError if unknown)."""
     if profile:
         if profile not in PROFILES:
             raise ValueError("unknown profile %r (choose from: %s)" % (profile, ", ".join(PROFILES)))
         base = copy.deepcopy(PROFILES[profile])
         base.update({"free_disk_gb": PROFILE_DISK_GB, "models_dir": None, "profile": profile, "notes": []})
-        return finish(base)
+        return finish(base, gpu_vendor or ("intel" if profile == "arc-b60" else None))
 
     osname, osver = _os_info()
     apple = _is_apple_silicon()
@@ -508,7 +567,7 @@ def detect(profile=None):
         info["gpus"] = []
     if any(g.get("vram_used_gb") for g in info["gpus"]):
         info["ollama_vram_gb"] = _ollama_vram_gb()
-    hw = finish(info)
+    hw = finish(info, gpu_vendor)
     if apple and hw["gpus"]:
         hw["gpus"][0]["vram_gb"] = hw["ram_gb"]
     return hw
