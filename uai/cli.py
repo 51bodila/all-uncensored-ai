@@ -6,6 +6,7 @@ may have add_arguments(parser)), so a missing feature module never breaks the co
 """
 
 import argparse
+import math
 import importlib
 import sys
 
@@ -68,9 +69,24 @@ def _default_feature_args(name, p):
                        help="best model for 4, 6, 8, 12 and 16 GB phones, iPhone and Android")
 
 
+def _valid_vram(value):
+    try:
+        number = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("Expected a number")
+    if not math.isfinite(number) or number < 0:
+        raise argparse.ArgumentTypeError("Expected a finite non-negative number")
+    return number
+
+
 def _common(p, suppress):
     """Global flags. On subcommands they default to SUPPRESS so they do not overwrite the top level."""
     d = {"default": argparse.SUPPRESS} if suppress else {}
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--full-vram", action="store_true",
+                       help="Use the full reported GPU memory budget", **d)
+    group.add_argument("--vram-reserve", type=_valid_vram,
+                       metavar="GB", help="Override GPU memory reservation", **d)
     p.add_argument("--json", action="store_true", help="machine output on stdout (no colors, no prompts)", **d)
     p.add_argument("--yes", "-y", action="store_true", help="answer yes to questions (not to downloads over 20 GB)", **d)
     p.add_argument("--profile", metavar="NAME", help="simulate hardware: " + ", ".join(detect_mod.PROFILES),
@@ -128,7 +144,7 @@ def _command_in(argv):
         if skip:
             skip = False
             continue
-        if tok == "--profile":
+        if tok in ("--profile", "--vram-reserve"):
             skip = True
             continue
         if tok.startswith("-"):
@@ -156,6 +172,13 @@ def parse_args(argv):
     except Exception:
         parser = build_parser(None)  # a feature's add_arguments failed: use the defaults
     args = parser.parse_args(argv)
+
+    # Parent and subcommand parsers enforce separate exclusion groups.
+    if args.full_vram:
+        if args.vram_reserve is not None:
+            parser.error("--full-vram and --vram-reserve are mutually exclusive")
+        args.vram_reserve = 0.0
+
     # Aliases so feature modules can use the names they expect.
     args.assume_yes = args.yes
     for name in ("query", "target", "fact", "phone"):
@@ -637,7 +660,10 @@ def interactive(args, hw, models, source):
 
 def _dispatch(args):
     try:
-        hw = detect_mod.detect(args.profile)
+        if args.vram_reserve is None:
+            hw = detect_mod.detect(args.profile)
+        else:
+            hw = detect_mod.detect(args.profile, vram_reserve=args.vram_reserve)
     except ValueError as e:
         return _fail(args, str(e), 2)
     cmd = args.command
