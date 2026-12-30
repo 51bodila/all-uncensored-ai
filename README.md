@@ -317,3 +317,34 @@ MIT. See [LICENSE](LICENSE).
   Made by <a href="https://x.com/0xCodila">@0xCodila</a><br>
   <sub>Follow on X for updates to the model list.</sub>
 </p>
+
+## Configurable GPU Memory Reservation
+
+By default, UAI automatically reserves GPU memory for the
+operating system and other applications.
+
+### Automatic mode (recommended)
+
+    uai detect
+    uai pick
+
+### Full VRAM mode (advanced)
+
+    uai detect --full-vram
+    uai pick --full-vram
+
+### Custom VRAM reservation
+
+Reserve 0.5 GB of dedicated GPU memory:
+
+    uai detect --vram-reserve 0.5
+    uai pick --vram-reserve 0.5
+
+These options override the model-selection memory budget.
+They do not guarantee that all GPU memory is physically available.
+
+Using full VRAM mode may cause out-of-memory errors, reduced
+responsiveness or CPU offloading during inference.
+
+Automatic reservation remains the default.
+
