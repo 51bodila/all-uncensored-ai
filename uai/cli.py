@@ -73,6 +73,8 @@ def _common(p, suppress):
     d = {"default": argparse.SUPPRESS} if suppress else {}
     p.add_argument("--json", action="store_true", help="machine output on stdout (no colors, no prompts)", **d)
     p.add_argument("--yes", "-y", action="store_true", help="answer yes to questions (not to downloads over 20 GB)", **d)
+    p.add_argument("--gpu", choices=["intel", "nvidia", "amd"],
+                   help="select a GPU vendor for detect/list/pick/fit only (not runtime selection)", **d)
     p.add_argument("--profile", metavar="NAME", help="simulate hardware: " + ", ".join(detect_mod.PROFILES),
                    **({"default": argparse.SUPPRESS} if suppress else {"default": None}))
 
@@ -122,13 +124,13 @@ def build_parser(hook=None):
 
 
 def _command_in(argv):
-    """First word that is not an option (or the value of --profile)."""
+    """First word that is not an option (or the value of a global flag)."""
     skip = False
     for tok in argv:
         if skip:
             skip = False
             continue
-        if tok == "--profile":
+        if tok in ("--profile", "--gpu"):
             skip = True
             continue
         if tok.startswith("-"):
@@ -234,7 +236,13 @@ def cmd_detect(args, hw):
     ui.box("Your computer", detect_mod.spec_lines(hw))
     for note in hw.get("notes") or []:
         ui.info(ui.dim(note))
-    ui.info("Next: uai pick")
+    if hw.get("recommendation_only"):
+        selector = ("--profile " + hw["profile"] + " " if hw.get("profile") else "")
+        selector += "--gpu " + hw["selected_gpu_vendor"]
+        ui.info("Next: uai pick " + selector)
+        ui.warn("Recommendation only: the selected GPU is not bound to the inference runtime.")
+    else:
+        ui.info("Next: uai pick")
     return 0
 
 
@@ -271,14 +279,21 @@ def cmd_list(args, hw, models, source):
     ui.table(rows, ["#", "Model", "ID", "Kind", "UGI", "NatInt", "Ans/10", "Quant", "GB", "Fit"], keep=(2,))
     hidden = len(entries) - len(shown)
     if hidden > 0:
-        ui.info(ui.dim("%d more not shown: uai list --all" % hidden))
+        if hw.get("recommendation_only"):
+            ui.info(ui.dim("%d more not shown; add --all to this command." % hidden))
+        else:
+            ui.info(ui.dim("%d more not shown: uai list --all" % hidden))
     if weak_seen:
         ui.info(ui.dim("* weak at reasoning (bottom 25% NatInt): uai pick skips it."))
     if hw.get("mode") == "gpu":
-        ui.info(ui.dim("slow = runs partly on the CPU."))
+        ui.info(ui.dim("slow = estimated CPU offload." if hw.get("recommendation_only") else
+                       "slow = runs partly on the CPU."))
     ui.info(ui.dim("Kind: uncensored = refusals removed, original = the maker's own model. "
                    "UGI = answers freely, NatInt = knows and reasons, Ans/10 = hard questions answered."))
-    ui.info("Install one: uai install <ID>   Check any model: uai fit \"<name>\"")
+    if hw.get("recommendation_only"):
+        ui.warn("Recommendation only: the selected GPU is not bound to the inference runtime.")
+    else:
+        ui.info("Install one: uai install <ID>   Check any model: uai fit \"<name>\"")
     return 0
 
 
@@ -288,21 +303,22 @@ def _kind_text(m):
     return "uncensored" + (" (%s)" % m.author if m.author else "")
 
 
-def _side_lines(title, e):
+def _side_lines(title, e, recommendation_only=False):
     m = e["model"]
     w10 = (", answers %s/10" % _n(m.w10)) if m.w10 is not None else ""
     return ["%s %s%s" % (title, m.name, " (reads images)" if m.vision else ""),
             "  by %s. %s%s" % (m.author or m.maker or "unknown", _scores(m), w10),
-            "  %s, %s GB download, %s. Install: uai install %s" % (e["quant"], _n(e["size_gb"]), e["label"], m.id)]
+            "  %s, %s GB download, %s%s" % (e["quant"], _n(e["size_gb"]), e["label"],
+                                            "" if recommendation_only else ". Install: uai install " + m.id)]
 
 
 def _show_both(both, hw):
     u, o = both["uncensored"].get("pick"), both["original"].get("pick")
     lines = []
     if u:
-        lines += _side_lines("Uncensored:", u)
+        lines += _side_lines("Uncensored:", u, hw.get("recommendation_only"))
     if o:
-        lines += ([""] if lines else []) + _side_lines("Original:  ", o)
+        lines += ([""] if lines else []) + _side_lines("Original:  ", o, hw.get("recommendation_only"))
     if both.get("difference"):
         lines += ["", "Difference:"] + ["  - " + x for x in both["difference"]]
     ui.box("Best for this computer", lines)
@@ -316,6 +332,7 @@ def _show_pick(r, hw):
         "Scores:  %s" % _scores(m),
         "File:    %s, %s GB download" % (top["quant"], _n(top["size_gb"])),
         "Fit:     %s" % top["label"],
+        "Ref:     %s" % m.ref(top["quant"]) if hw.get("recommendation_only") else
         "Run:     ollama run %s" % m.ref(top["quant"]),
         "",
         "Why:",
@@ -360,7 +377,10 @@ def cmd_pick(args, hw, models, source):
             ui.info(ui.dim("Why the uncensored pick: " + " ".join(r["reasons"][:2])))
     else:
         _show_pick(r, hw)
-        ui.info("Install it: uai install %s" % r["pick"]["model"].id)
+        if not hw.get("recommendation_only"):
+            ui.info("Install it: uai install %s" % r["pick"]["model"].id)
+    if hw.get("recommendation_only"):
+        ui.warn("Recommendation only: the selected GPU is not bound to the inference runtime.")
     ui.footer()
     return 0
 
@@ -375,15 +395,20 @@ def _show_fit(r, hw):
         ui.info("  Scores:  %s (%s)" % (_scores(m), src))
         ui.info("  File:    %s, %s GB" % (r["quant"], _n(r["size_gb"])))
         if r.get("ref"):
-            ui.info("  Run:     ollama run %s" % r["ref"])
+            ui.info(("  Ref:     %s" if hw.get("recommendation_only") else
+                     "  Run:     ollama run %s") % r["ref"])
     for note in r.get("notes") or []:
         ui.info(ui.dim("  " + note))
     alt = r.get("alternative")
     if alt is not None:
         am = alt["model"]
         lead = "A list model that surely fits" if label == "unknown" else "Closest that fits"
-        ui.info("%s: %s (%s, %s GB, %s): uai install %s"
-                % (lead, am.name, alt["quant"], _n(alt["size_gb"]), _scores(am), am.id))
+        if hw.get("recommendation_only"):
+            ui.info("Estimated alternative: %s (%s, %s GB, %s)"
+                    % (am.name, alt["quant"], _n(alt["size_gb"]), _scores(am)))
+        else:
+            ui.info("%s: %s (%s, %s GB, %s): uai install %s"
+                    % (lead, am.name, alt["quant"], _n(alt["size_gb"]), _scores(am), am.id))
     if r.get("suggestions"):
         ui.info("Did you mean: " + ", ".join(r["suggestions"]) + "?")
 
@@ -398,6 +423,8 @@ def cmd_fit(args, hw, models, source):
         ui.print_json(out)
         return 0 if r["label"] != "not_found" else 1
     _show_fit(r, hw)
+    if hw.get("recommendation_only"):
+        ui.warn("Recommendation only: the selected GPU is not bound to the inference runtime.")
     return 0 if r["label"] != "not_found" else 1
 
 
@@ -636,8 +663,11 @@ def interactive(args, hw, models, source):
 # ====================================================================== main
 
 def _dispatch(args):
+    gpu = getattr(args, "gpu", None)
+    if (gpu or args.profile == "arc-b60") and args.command not in ("detect", "list", "pick", "fit"):
+        return _fail(args, "GPU selection and the Arc B60 profile are recommendation-only; use detect, list, pick or fit.", 2)
     try:
-        hw = detect_mod.detect(args.profile)
+        hw = detect_mod.detect(args.profile, gpu_vendor=gpu) if gpu else detect_mod.detect(args.profile)
     except ValueError as e:
         return _fail(args, str(e), 2)
     cmd = args.command

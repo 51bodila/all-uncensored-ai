@@ -428,6 +428,10 @@ def _verdict(model, quant, size, label, hw):
     if label == "fits":
         return "Fits: %s %s (%s GB) fits your %s GB budget." % (name, quant, _n(size), _n(hw.get("budget_gb")))
     if label == "slow":
+        if hw.get("recommendation_only"):
+            return ("Estimated CPU offload: %s %s (%s GB) needs about %s GB with its chat memory, "
+                    "more than the %s GB recommendation budget; runtime support is not verified."
+                    % (name, quant, _n(size), _n(need_gb(size, model, quant)), _n(hw.get("budget_gb"))))
         return ("Runs, but slowly: %s %s (%s GB) needs about %s GB with its chat memory, more than the %s GB "
                 "your GPU has free, so part of it runs on the CPU."
                 % (name, quant, _n(size), _n(need_gb(size, model, quant)), _n(hw.get("budget_gb"))))
@@ -533,6 +537,9 @@ def entry_dict(entry, hw=None):
         "install_cmd": "uai install %s --yes" % (m.id if " " not in m.id else '"%s"' % m.id),
     })
     if hw is not None:
+        if hw.get("recommendation_only"):
+            d["ollama_cmd"] = None
+            d["install_cmd"] = None
         d["num_ctx"] = num_ctx_for(hw.get("budget_gb"), size, m, entry.get("quant")) if size else None
         if entry.get("label") == "no":
             d["why_not"] = why_not(m, hw)
@@ -549,5 +556,8 @@ def fit_dict(res, hw=None):
         out["ollama_cmd"] = "ollama run " + out["ref"]
         target = m.id if (m is not None and res.get("source") == "list") else out["ref"]
         out["install_cmd"] = "uai install %s --yes" % (target if " " not in target else '"%s"' % target)
+    if hw is not None and hw.get("recommendation_only"):
+        out["ollama_cmd"] = None
+        out["install_cmd"] = None
     return out
 

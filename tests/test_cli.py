@@ -79,6 +79,74 @@ class SubprocessCLITests(unittest.TestCase):
         code, data, _ = self.json_of("--json", "--profile", "rtx3060", "pick")
         self.assertEqual(data["pick"]["id"], "delta-14b")
 
+    def test_arc_b60_profile_and_gpu_selection(self):
+        code, data, _ = self.json_of("--gpu", "intel", "pick", "--profile", "arc-b60", "--json")
+        self.assertEqual(code, 0)
+        self.assertEqual(data["hardware"]["budget_gb"], 23.5)
+        self.assertEqual(data["hardware"]["selected_gpu_vendor"], "intel")
+        self.assertEqual(data["pick"]["id"], "foxtrot-32b")
+        code, data, _ = self.json_of("detect", "--profile", "rtx3060", "--gpu", "intel", "--json")
+        self.assertEqual(code, 2)
+        code, data, _ = self.json_of("install", "alpha", "--profile", "arc-b60", "--json")
+        self.assertEqual(code, 2)
+        code, data, _ = self.json_of("install", "alpha", "--gpu", "nvidia", "--json")
+        self.assertEqual(code, 2)
+
+    def test_recommendation_only_text(self):
+        for args in (("list",), ("fit", "alpha-9b"), ("fit", "golf-70b"), ("pick",)):
+            with self.subTest(args=args):
+                p = self.run_uai(*args, "--profile", "arc-b60")
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertIn("Recommendation only:", p.stderr)
+                self.assertNotIn("uai install", p.stdout)
+                self.assertNotIn("ollama run", p.stdout)
+        p = self.run_uai("fit", "golf-70b", "--profile", "arc-b60")
+        self.assertIn("Estimated alternative:", p.stdout)
+        p = self.run_uai("detect", "--profile", "arc-b60")
+        self.assertIn("Next: uai pick --profile arc-b60 --gpu intel", p.stdout)
+        self.assertIn("Recommendation only:", p.stderr)
+        p = self.run_uai("detect", "--profile", "rtx3060", "--gpu", "nvidia")
+        self.assertIn("Next: uai pick --profile rtx3060 --gpu nvidia", p.stdout)
+        self.assertIn("Recommendation only:", p.stderr)
+        p = self.run_uai("list", "--profile", "rtx3060")
+        self.assertIn("Install one: uai install", p.stdout)
+        p = self.run_uai("fit", "alpha-9b", "--profile", "rtx3060")
+        self.assertIn("Run:     ollama run ", p.stdout)
+
+    def test_recommendation_only_json(self):
+        def check(entry):
+            self.assertIsNone(entry["ollama_cmd"])
+            self.assertIsNone(entry["install_cmd"])
+
+        for profile, vendor in (("arc-b60", "intel"), ("rtx3060", "nvidia")):
+            flags = ("--profile", profile, "--gpu", vendor, "--json")
+            code, data, _ = self.json_of("list", *flags)
+            self.assertEqual(code, 0)
+            self.assertTrue(data["hardware"]["recommendation_only"])
+            self.assertTrue(data["models"])
+            for entry in data["models"]:
+                check(entry)
+            code, data, _ = self.json_of("pick", *flags)
+            self.assertEqual(code, 0)
+            self.assertTrue(data["pick"]["ref"])
+            check(data["pick"])
+            for entry in data["backups"]:
+                check(entry)
+            if data.get("original"):
+                if data["original"]["pick"]:
+                    check(data["original"]["pick"])
+                for entry in data["original"]["backups"]:
+                    check(entry)
+            code, data, _ = self.json_of("fit", "golf-70b", *flags)
+            self.assertEqual(code, 0)
+            check(data)
+            self.assertIsNotNone(data["alternative"])
+            check(data["alternative"])
+        code, data, _ = self.json_of("fit", "alpha-9b", "--profile", "rtx3060", "--json")
+        self.assertEqual(code, 0)
+        self.assertTrue(data["ollama_cmd"].startswith("ollama run "))
+        self.assertTrue(data["install_cmd"].startswith("uai install "))
+
     def test_detect_json(self):
         code, data, _ = self.json_of("detect", "--json", "--profile", "mac-16gb")
         self.assertEqual((data["mode"], data["budget_gb"]), ("unified", 12.0))
