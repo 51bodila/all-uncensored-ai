@@ -21,6 +21,22 @@ def _inside_home(path):
         return False
 
 
+def _file_record(path):
+    """Identity of the generated Modelfile, so a replaced file is never removed later."""
+    if not isinstance(path, str) or not path:
+        return None
+    p = Path(path)
+    try:
+        if p != modelfile.modelfile_path() or p.is_symlink() or not p.is_file():
+            return None
+        if not _inside_home(p):
+            return None
+        info = p.stat()
+    except (OSError, ValueError, RuntimeError):
+        return None
+    return {"path": path, "size": info.st_size, "mtime_ns": info.st_mtime_ns, "ino": info.st_ino}
+
+
 def plan(st, local, ollama_present=True):
     """Items uai installed that are still present, in a safe removal order."""
     st = st or {}
@@ -37,8 +53,15 @@ def plan(st, local, ollama_present=True):
             seen.add(name.lower())
             items.append({"kind": "model", "name": name, "label": "downloaded model %s" % name, "ref": ref})
     mf = my.get("modelfile")
-    if mf and Path(mf).is_file() and _inside_home(mf):
-        items.append({"kind": "file", "name": mf, "label": "Modelfile %s" % mf})
+    record = _file_record(mf) if mf else None
+    if record:
+        items.append({"kind": "file", "name": mf, "record": record, "label": "Modelfile %s" % mf})
+    elif not my:
+        pending = st.get("pending_modelfile")
+        if isinstance(pending, dict):
+            path = pending.get("path")
+            if _file_record(path) == pending:
+                items.append({"kind": "file", "name": path, "record": pending, "label": "Modelfile %s" % path})
     if st.get("ollama_installed_by_us") and ollama_present:
         items.append({"kind": "ollama", "name": "ollama", "method": st.get("ollama_install_method"),
                       "label": "Ollama itself (installed by uai)"})
@@ -51,11 +74,18 @@ def _forget(item):
             st["pulled"] = [r for r in (st.get("pulled") or []) if not ollama.same_model(r, item["name"])]
             my = st.get("my_ai") or {}
             if my and ollama.same_model(my.get("name") or modelfile.MY_AI, item["name"]):
+                # The generated file lives on when the model goes; keep its identity for a later removal.
+                record = _file_record(my.get("modelfile"))
+                if record:
+                    st["pending_modelfile"] = record
                 st.pop("my_ai", None)
         elif item["kind"] == "file":
             my = st.get("my_ai")
-            if isinstance(my, dict):
+            if isinstance(my, dict) and my.get("modelfile") == item["name"]:
                 my.pop("modelfile", None)
+            pending = st.get("pending_modelfile")
+            if isinstance(pending, dict) and pending.get("path") == item["name"]:
+                st.pop("pending_modelfile", None)
         elif item["kind"] == "ollama":
             st["ollama_installed_by_us"] = False
     ollama._update_state(f)
@@ -65,6 +95,9 @@ def _remove(item):
     if item["kind"] == "model":
         return ollama.remove_model(item["name"])
     if item["kind"] == "file":
+        record = _file_record(item["name"])
+        if record is None or ("record" in item and item["record"] != record):
+            return False
         try:
             Path(item["name"]).unlink()
             return True
@@ -115,7 +148,7 @@ def cmd(args, hw, models):
                 ui.warn("Ollama also has models that uai did not install. Removing Ollama makes them unusable.")
             ok = ui.ask_yes_no("Remove %s?" % item["label"], default=False, assume_yes=False)
         else:
-            ok = ui.ask_yes_no("Remove %s?" % item["label"], default=True, assume_yes=yes)
+            ok = (js and yes) or ui.ask_yes_no("Remove %s?" % item["label"], default=True, assume_yes=yes)
         if not ok:
             kept.append(item["label"])
             continue
