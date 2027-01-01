@@ -6,7 +6,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_features_common import Args, FeatureTest, make_model, spec_num_ctx, state  # noqa: E402
 
-from uai import cli, code, fit, ollama, remove  # noqa: E402
+from uai import cli, code, fit, modelfile, ollama, remove  # noqa: E402
 
 M = make_model("alpha-9b", name="Alpha 9B", hf_repo="test-org/alpha-9b-GGUF", quants={"Q4_K_M": 5.5})
 
@@ -147,6 +147,106 @@ class RemoveTests(FeatureTest):
         st = state.load()
         st["my_ai"]["modelfile"] = os.path.abspath(__file__)
         self.assertFalse(any(i["kind"] == "file" for i in remove.plan(st, self.LOCAL)))
+
+    def _state_only_assistant(self):
+        mf = state.HOME / "Modelfile"
+        state.save({"my_ai": {"name": "my-ai", "ref": "hf.co/test-org/alpha-9b-GGUF:Q4_K_M", "num_ctx": 8192,
+                              "modelfile": str(mf)}, "pulled": []})
+        return mf
+
+    def test_declined_modelfile_is_still_offered_after_my_ai_removed(self):
+        mf = self._state_only_assistant()
+        with mock.patch.object(ollama, "installed", return_value=True), \
+                mock.patch.object(ollama, "start_server", return_value=True), \
+                mock.patch.object(ollama, "list_local", return_value=["my-ai:latest"]), \
+                mock.patch.object(ollama, "remove_model", return_value=True), \
+                mock.patch.object(remove.ui, "ask_yes_no", side_effect=[True, False]):
+            c, out, _ = self.run_cmd(remove.cmd, Args(), {}, [])
+        self.assertEqual(c, 0)
+        self.assertIn("Removed my-ai (your assistant, my-ai:latest).", out)
+        self.assertTrue(mf.exists())
+        st = state.load()
+        self.assertIsNone(st.get("my_ai"))
+        self.assertEqual(st["pending_modelfile"]["path"], str(mf))
+
+        with mock.patch.object(ollama, "installed", return_value=False):
+            c, preview, _ = self.run_json(remove.cmd, Args(json=True), {}, [])
+            self.assertTrue(preview["dry_run"])
+            self.assertEqual(preview["would_remove"], ["Modelfile %s" % mf])
+            c, result, _ = self.run_json(remove.cmd, Args(json=True, yes=True), {}, [])
+            self.assertEqual(result["removed"], ["Modelfile %s" % mf])
+        self.assertFalse(mf.exists())
+        self.assertNotIn("pending_modelfile", state.load())
+
+    def test_future_unrelated_my_ai_is_not_owned(self):
+        mf = self._state_only_assistant()
+        remove._forget(remove.plan(state.load(), ["my-ai:latest"])[0])
+        st = state.load()
+        self.assertIsNone(st.get("my_ai"))
+        self.assertFalse(remove._ours("my-ai:latest", st))
+        items = remove.plan(st, ["my-ai:latest"])
+        self.assertEqual([i["kind"] for i in items], ["file"])
+        self.assertEqual(items[0]["name"], str(mf))
+
+    def test_failed_file_removal_is_offered_again(self):
+        self._state_only_assistant()
+        remove._forget(remove.plan(state.load(), ["my-ai:latest"])[0])
+        item = remove.plan(state.load(), [])[0]
+        with mock.patch.object(remove.Path, "unlink", side_effect=PermissionError):
+            self.assertFalse(remove._remove(item))
+        retry = remove.plan(state.load(), [])
+        self.assertEqual(retry, [item])
+        self.assertTrue(remove._remove(retry[0]))
+        remove._forget(retry[0])
+        self.assertEqual(remove.plan(state.load(), []), [])
+
+    def test_changed_modelfile_is_not_removed_or_offered(self):
+        mf = self._state_only_assistant()
+        remove._forget(remove.plan(state.load(), ["my-ai:latest"])[0])
+        item = remove.plan(state.load(), [])[0]
+        mf.write_text("FROM another-model\n")
+        self.assertFalse(remove._remove(item))
+        self.assertTrue(mf.exists())
+        self.assertEqual(remove.plan(state.load(), []), [])
+
+    def test_missing_modelfile_leaves_no_pending_record(self):
+        mf = self._state_only_assistant()
+        mf.unlink()
+        remove._forget(remove.plan(state.load(), ["my-ai:latest"])[0])
+        self.assertNotIn("pending_modelfile", state.load())
+        self.assertEqual(remove.plan(state.load(), []), [])
+
+    def test_pending_modelfile_stays_inside_home(self):
+        self._state_only_assistant()
+        remove._forget(remove.plan(state.load(), ["my-ai:latest"])[0])
+        st = state.load()
+        outside = state.HOME.parent / "not-ours-Modelfile"
+        outside.write_text("FROM x\n")
+        try:
+            st["pending_modelfile"] = dict(st["pending_modelfile"], path=str(outside))
+            self.assertEqual(remove.plan(st, []), [])
+        finally:
+            outside.unlink()
+
+    @unittest.skipIf(os.name == "nt", "symlinks need extra rights on Windows")
+    def test_symlinked_modelfile_is_not_offered(self):
+        mf = self._state_only_assistant()
+        target = state.HOME / "real-file"
+        target.write_text("FROM x\n")
+        mf.unlink()
+        mf.symlink_to(target)
+        self.assertFalse(any(i["kind"] == "file" for i in remove.plan(state.load(), ["my-ai:latest"])))
+
+    def test_new_my_ai_clears_pending_modelfile(self):
+        self._state_only_assistant()
+        remove._forget(remove.plan(state.load(), ["my-ai:latest"])[0])
+        self.assertIn("pending_modelfile", state.load())
+        run = mock.Mock(return_value=mock.Mock(returncode=0, stdout="success", stderr=""))
+        with mock.patch.object(ollama, "exe", return_value="/usr/bin/ollama"), \
+                mock.patch.object(ollama, "start_server", return_value=True), \
+                mock.patch("subprocess.run", run):
+            self.assertTrue(modelfile.create_my_ai("hf.co/test-org/alpha-9b-GGUF:Q4_K_M", 8192))
+        self.assertNotIn("pending_modelfile", state.load())
 
     def test_cmd_asks_each_and_removes_only_ours(self):
         answers = iter([True, False, True])
